@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Burbujas</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="marco">
+    <!-- Aquí se dibuja el juego -->
+    <canvas id="lienzo"></canvas>
+
+    <!-- Cartel que aparece al ganar o perder -->
+    <div id="aviso" class="oculto">
+      <h2 id="aviso-titulo"></h2>
+      <p id="aviso-texto"></p>
+      <button id="aviso-boton" type="button"></button>
+    </div>
+  </div>
+
+  <script src="niveles.js"></script>
+  <script src="juego.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+/* Aspecto general de la página. El juego en sí se dibuja en juego.js. */
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0d1024;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* El marco mantiene siempre forma de móvil en vertical (9:16)
+   y ocupa todo lo que puede de la pantalla. */
+#marco {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  width: min(100vw, calc(100vh * 9 / 16));
+  width: min(100vw, calc(100dvh * 9 / 16));
+}
+
+#lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* que el dedo no mueva la página al apuntar */
+}
+
+/* Cartel de "nivel superado" / "has perdido" */
+#aviso {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  background: rgba(8, 10, 30, 0.78);
+}
+
+#aviso.oculto {
+  display: none;
+}
+
+#aviso h2 {
+  margin: 0;
+  font-size: 30px;
+}
+
+#aviso p {
+  margin: 0;
+  font-size: 17px;
+  opacity: 0.85;
+}
+
+#aviso button {
+  margin-top: 12px;
+  padding: 14px 32px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #1a1440;
+  background: #ffd54f;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}

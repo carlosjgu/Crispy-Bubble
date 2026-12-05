@@ -1,0 +1,541 @@
+"use strict";
+
+/* =====================================================================
+   MOTOR DEL JUEGO DE BURBUJAS
+   Aquí están las reglas: apuntar, disparar, rebotar, explotar y caer.
+   Los niveles NO están aquí: están en niveles.js.
+   ===================================================================== */
+
+// ---------- Medidas del tablero ----------
+// Se trabaja siempre sobre un "papel" de 360 x 640 que luego se estira
+// hasta ocupar la pantalla, así el juego se ve igual en cualquier móvil.
+const ANCHO = 360;
+const ALTO = 640;
+const COLUMNAS = 8;                        // burbujas por fila (las filas impares tienen una menos)
+const RADIO = ANCHO / (COLUMNAS * 2);      // tamaño de cada burbuja
+const ALTO_FILA = RADIO * Math.sqrt(3);    // separación entre filas (encajadas como un panal)
+const ARRIBA = 48;                         // alto del marcador de arriba
+const FILAS_MAX = 12;                      // si una burbuja llega a esta fila, se pierde
+const Y_LIMITE = ARRIBA + (FILAS_MAX - 1) * ALTO_FILA + 2 * RADIO + 3;
+const CANON_X = ANCHO / 2;
+const CANON_Y = 592;
+
+// ---------- Ajustes de sensación de juego ----------
+const VELOCIDAD = 900;                     // rapidez de la burbuja disparada
+const ANGULO_MAX = 80 * Math.PI / 180;     // cuánto se puede inclinar el cañón a cada lado
+const MARGEN_CHOQUE = 0.88;                // <1 deja colar la burbuja por huecos estrechos
+const LARGO_GUIA = 360;                    // longitud de la línea de puntos para apuntar
+
+// ---------- Colores (la letra es la que se usa en niveles.js) ----------
+const COLORES = {
+  R: { claro: "#ff9e95", base: "#e53935", oscuro: "#8e1b18" }, // rojo
+  Z: { claro: "#90caf9", base: "#1e88e5", oscuro: "#0d47a1" }, // azul
+  V: { claro: "#b9f6a0", base: "#43a047", oscuro: "#1b5e20" }, // verde
+  A: { claro: "#fff9c4", base: "#fdd835", oscuro: "#b58a00" }, // amarillo
+  M: { claro: "#e1bee7", base: "#8e24aa", oscuro: "#4a148c" }, // morado
+  N: { claro: "#ffe0b2", base: "#fb8c00", oscuro: "#a84300" }, // naranja
+  C: { claro: "#e0f7fa", base: "#26c6da", oscuro: "#00838f" }, // celeste
+};
+
+// ---------- Piezas de la página ----------
+const lienzo = document.getElementById("lienzo");
+const ctx = lienzo.getContext("2d");
+const aviso = document.getElementById("aviso");
+const avisoTitulo = document.getElementById("aviso-titulo");
+const avisoTexto = document.getElementById("aviso-texto");
+const avisoBoton = document.getElementById("aviso-boton");
+
+// ---------- Estado de la partida ----------
+let nivelActual = 0;     // qué nivel se está jugando (0 = el primero)
+let rejilla = [];        // rejilla[fila][columna] = letra de color, o null si está vacío
+let techo = 0;           // cuántas filas ha bajado el techo (se usará en la etapa 2)
+let disparo = null;      // la burbuja que va volando, si la hay
+let actual = null;       // color cargado en el cañón
+let siguiente = null;    // color que vendrá después
+let angulo = 0;          // hacia dónde apunta el cañón (0 = recto hacia arriba)
+let estado = "jugando";  // "jugando", "ganado" o "perdido"
+let efectos = [];        // burbujas que están explotando o cayendo (solo adorno)
+
+/* =====================================================================
+   LA REJILLA (el panal donde se colocan las burbujas)
+   ===================================================================== */
+
+function columnasDeFila(f) {
+  return f % 2 === 0 ? COLUMNAS : COLUMNAS - 1;
+}
+
+function yTecho() {
+  return ARRIBA + techo * ALTO_FILA;
+}
+
+// Punto de la pantalla donde va el centro de la casilla (fila f, columna c)
+function centro(f, c) {
+  return {
+    x: RADIO + c * 2 * RADIO + (f % 2 === 0 ? 0 : RADIO),
+    y: yTecho() + RADIO + f * ALTO_FILA,
+  };
+}
+
+// Las (hasta) seis casillas que tocan a una casilla dada
+function vecinos(f, c) {
+  const d = f % 2 === 0 ? -1 : 0;
+  const lista = [
+    [f, c - 1], [f, c + 1],
+    [f - 1, c + d], [f - 1, c + d + 1],
+    [f + 1, c + d], [f + 1, c + d + 1],
+  ];
+  return lista.filter(([vf, vc]) =>
+    vf >= 0 && vf <= FILAS_MAX && vc >= 0 && vc < columnasDeFila(vf));
+}
+
+function coloresEnTablero() {
+  const vistos = new Set();
+  for (const fila of rejilla) {
+    for (const burbuja of fila) {
+      if (burbuja) vistos.add(burbuja);
+    }
+  }
+  return [...vistos];
+}
+
+// Solo salen colores que todavía quedan en el tablero
+function colorAlAzar() {
+  const quedan = coloresEnTablero();
+  if (quedan.length === 0) return "R";
+  return quedan[Math.floor(Math.random() * quedan.length)];
+}
+
+/* =====================================================================
+   EMPEZAR UN NIVEL
+   ===================================================================== */
+
+function cargarNivel(indice) {
+  const nivel = NIVELES[indice];
+  nivelActual = indice;
+
+  rejilla = [];
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    rejilla.push(new Array(columnasDeFila(f)).fill(null));
+  }
+
+  nivel.filas.forEach((texto, f) => {
+    if (f >= FILAS_MAX) return;
+    const letras = texto.replace(/\s/g, "").toUpperCase();
+    for (let c = 0; c < columnasDeFila(f) && c < letras.length; c++) {
+      if (COLORES[letras[c]]) rejilla[f][c] = letras[c];
+    }
+  });
+
+  techo = 0;
+  disparo = null;
+  efectos = [];
+  angulo = 0;
+  estado = "jugando";
+  actual = colorAlAzar();
+  siguiente = colorAlAzar();
+  aviso.classList.add("oculto");
+}
+
+/* =====================================================================
+   APUNTAR Y DISPARAR
+   ===================================================================== */
+
+function apuntar(evento) {
+  const marco = lienzo.getBoundingClientRect();
+  const x = (evento.clientX - marco.left) * ANCHO / marco.width;
+  const y = (evento.clientY - marco.top) * ALTO / marco.height;
+  const dx = x - CANON_X;
+  const dy = Math.min(y - CANON_Y, -10); // siempre se apunta hacia arriba
+  const a = Math.atan2(dx, -dy);
+  angulo = Math.max(-ANGULO_MAX, Math.min(ANGULO_MAX, a));
+}
+
+function disparar() {
+  if (estado !== "jugando" || disparo) return;
+  disparo = {
+    x: CANON_X,
+    y: CANON_Y,
+    vx: Math.sin(angulo) * VELOCIDAD,
+    vy: -Math.cos(angulo) * VELOCIDAD,
+    color: actual,
+  };
+  actual = siguiente;
+  siguiente = colorAlAzar();
+}
+
+lienzo.addEventListener("pointermove", apuntar);
+lienzo.addEventListener("pointerdown", apuntar);
+lienzo.addEventListener("pointerup", (evento) => {
+  apuntar(evento);
+  disparar();
+});
+
+avisoBoton.addEventListener("click", () => cargarNivel(nivelActual));
+
+/* =====================================================================
+   MOVIMIENTO DE LA BURBUJA DISPARADA
+   ===================================================================== */
+
+// ¿Una burbuja en el punto (x, y) estaría tocando a alguna del tablero?
+function tocaAlguna(x, y) {
+  const limite = (2 * RADIO * MARGEN_CHOQUE) ** 2;
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    for (let c = 0; c < columnasDeFila(f); c++) {
+      if (!rejilla[f][c]) continue;
+      const p = centro(f, c);
+      if ((p.x - x) ** 2 + (p.y - y) ** 2 < limite) return true;
+    }
+  }
+  return false;
+}
+
+function moverDisparo(dt) {
+  // Se avanza a pasitos cortos para no "atravesar" ninguna burbuja
+  const pasos = Math.max(1, Math.ceil(VELOCIDAD * dt / (RADIO / 2)));
+  const t = dt / pasos;
+  for (let i = 0; i < pasos; i++) {
+    disparo.x += disparo.vx * t;
+    disparo.y += disparo.vy * t;
+
+    // Rebote en las paredes
+    if (disparo.x < RADIO) {
+      disparo.x = 2 * RADIO - disparo.x;
+      disparo.vx = -disparo.vx;
+    } else if (disparo.x > ANCHO - RADIO) {
+      disparo.x = 2 * (ANCHO - RADIO) - disparo.x;
+      disparo.vx = -disparo.vx;
+    }
+
+    // Se pega al tocar el techo o a otra burbuja
+    if (disparo.y - RADIO <= yTecho() || tocaAlguna(disparo.x, disparo.y)) {
+      pegarDisparo();
+      return;
+    }
+  }
+}
+
+// Coloca la burbuja en el hueco libre más cercano a donde se ha parado
+function pegarDisparo() {
+  let mejor = null;
+  let mejorDistancia = Infinity;
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    for (let c = 0; c < columnasDeFila(f); c++) {
+      if (rejilla[f][c]) continue;
+      // Solo valen huecos pegados al techo o a otra burbuja
+      const apoyado = f === 0 || vecinos(f, c).some(([vf, vc]) => rejilla[vf][vc]);
+      if (!apoyado) continue;
+      const p = centro(f, c);
+      const d = (p.x - disparo.x) ** 2 + (p.y - disparo.y) ** 2;
+      if (d < mejorDistancia) {
+        mejorDistancia = d;
+        mejor = { f, c };
+      }
+    }
+  }
+
+  const color = disparo.color;
+  disparo = null;
+  if (!mejor) {
+    terminar("perdido");
+    return;
+  }
+  rejilla[mejor.f][mejor.c] = color;
+  resolver(mejor.f, mejor.c);
+}
+
+/* =====================================================================
+   REGLAS: EXPLOTAR, CAER, GANAR Y PERDER
+   ===================================================================== */
+
+// Todas las burbujas del mismo color unidas a la casilla (f, c)
+function grupoDelMismoColor(f, c) {
+  const color = rejilla[f][c];
+  const grupo = [[f, c]];
+  const visto = new Set([f + "," + c]);
+  for (let i = 0; i < grupo.length; i++) {
+    for (const [vf, vc] of vecinos(grupo[i][0], grupo[i][1])) {
+      const clave = vf + "," + vc;
+      if (visto.has(clave) || rejilla[vf][vc] !== color) continue;
+      visto.add(clave);
+      grupo.push([vf, vc]);
+    }
+  }
+  return grupo;
+}
+
+// Las burbujas que ya no cuelgan del techo se caen
+function soltarColgantes() {
+  const sujetas = new Set();
+  const cola = [];
+  for (let c = 0; c < columnasDeFila(0); c++) {
+    if (rejilla[0][c]) {
+      sujetas.add("0," + c);
+      cola.push([0, c]);
+    }
+  }
+  for (let i = 0; i < cola.length; i++) {
+    for (const [vf, vc] of vecinos(cola[i][0], cola[i][1])) {
+      const clave = vf + "," + vc;
+      if (sujetas.has(clave) || !rejilla[vf][vc]) continue;
+      sujetas.add(clave);
+      cola.push([vf, vc]);
+    }
+  }
+
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    for (let c = 0; c < columnasDeFila(f); c++) {
+      if (!rejilla[f][c] || sujetas.has(f + "," + c)) continue;
+      const p = centro(f, c);
+      efectos.push({
+        tipo: "cae", x: p.x, y: p.y, color: rejilla[f][c],
+        vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 160,
+      });
+      rejilla[f][c] = null;
+    }
+  }
+}
+
+function hayBurbujaEnLaLinea() {
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    if (f + techo < FILAS_MAX) continue;
+    if (rejilla[f].some((burbuja) => burbuja)) return true;
+  }
+  return false;
+}
+
+// Se llama cada vez que una burbuja se pega en (f, c)
+function resolver(f, c) {
+  const grupo = grupoDelMismoColor(f, c);
+  if (grupo.length >= 3) {
+    grupo.forEach(([gf, gc], i) => {
+      const p = centro(gf, gc);
+      efectos.push({ tipo: "explota", x: p.x, y: p.y, color: rejilla[gf][gc], t: -i * 0.03 });
+      rejilla[gf][gc] = null;
+    });
+    soltarColgantes();
+  }
+
+  const quedan = coloresEnTablero();
+  if (quedan.length === 0) {
+    terminar("ganado");
+    return;
+  }
+  if (hayBurbujaEnLaLinea()) {
+    terminar("perdido");
+    return;
+  }
+
+  // Si el color cargado ya no existe en el tablero, se cambia por otro útil
+  if (!quedan.includes(actual)) actual = colorAlAzar();
+  if (!quedan.includes(siguiente)) siguiente = colorAlAzar();
+}
+
+function terminar(resultado) {
+  estado = resultado;
+  // Pequeña espera para que se vea la última explosión antes del cartel
+  setTimeout(() => {
+    if (estado !== resultado) return;
+    if (resultado === "ganado") {
+      avisoTitulo.textContent = "¡Nivel superado!";
+      avisoTexto.textContent = "Has limpiado todas las burbujas.";
+      avisoBoton.textContent = "Jugar otra vez";
+    } else {
+      avisoTitulo.textContent = "¡Oh, no!";
+      avisoTexto.textContent = "Las burbujas han cruzado la línea.";
+      avisoBoton.textContent = "Reintentar";
+    }
+    aviso.classList.remove("oculto");
+  }, 700);
+}
+
+/* =====================================================================
+   ANIMACIÓN (lo que cambia en cada instante)
+   ===================================================================== */
+
+function actualizar(dt) {
+  if (disparo) moverDisparo(dt);
+
+  for (const e of efectos) {
+    if (e.tipo === "explota") {
+      e.t += dt;
+      if (e.t > 0.22) e.fin = true;
+    } else {
+      e.vy += 1800 * dt;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      if (e.y > ALTO + RADIO) e.fin = true;
+    }
+  }
+  efectos = efectos.filter((e) => !e.fin);
+}
+
+/* =====================================================================
+   DIBUJO
+   ===================================================================== */
+
+function dibujarBurbuja(x, y, letra, radio = RADIO, opacidad = 1) {
+  const color = COLORES[letra];
+  ctx.save();
+  ctx.globalAlpha = opacidad;
+  const degradado = ctx.createRadialGradient(
+    x - radio * 0.35, y - radio * 0.35, radio * 0.1, x, y, radio);
+  degradado.addColorStop(0, color.claro);
+  degradado.addColorStop(0.55, color.base);
+  degradado.addColorStop(1, color.oscuro);
+  ctx.fillStyle = degradado;
+  ctx.beginPath();
+  ctx.arc(x, y, radio - 1, 0, Math.PI * 2);
+  ctx.fill();
+  // Brillo
+  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+  ctx.beginPath();
+  ctx.ellipse(x - radio * 0.35, y - radio * 0.42, radio * 0.24, radio * 0.13, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function dibujarFondo() {
+  const fondo = ctx.createLinearGradient(0, 0, 0, ALTO);
+  fondo.addColorStop(0, "#241a5e");
+  fondo.addColorStop(1, "#0f1233");
+  ctx.fillStyle = fondo;
+  ctx.fillRect(0, 0, ANCHO, ALTO);
+
+  // Marcador de arriba
+  ctx.fillStyle = "#120d38";
+  ctx.fillRect(0, 0, ANCHO, ARRIBA);
+  ctx.fillStyle = "#fff";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 20px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("BURBUJAS", ANCHO / 2, ARRIBA / 2);
+  ctx.font = "bold 14px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffd54f";
+  ctx.fillText(NIVELES[nivelActual].nombre, 12, ARRIBA / 2);
+
+  // Techo (crece hacia abajo cuando baja)
+  ctx.fillStyle = "#3a3170";
+  ctx.fillRect(0, ARRIBA, ANCHO, techo * ALTO_FILA);
+  ctx.fillStyle = "#8f84d8";
+  ctx.fillRect(0, yTecho() - 3, ANCHO, 3);
+
+  // Línea límite: si una burbuja la cruza, se pierde
+  ctx.strokeStyle = "rgba(255, 110, 110, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(0, Y_LIMITE);
+  ctx.lineTo(ANCHO, Y_LIMITE);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// Línea de puntos que enseña por dónde irá la burbuja (con rebote)
+function dibujarGuia() {
+  let x = CANON_X;
+  let y = CANON_Y;
+  let vx = Math.sin(angulo);
+  const vy = -Math.cos(angulo);
+  const paso = 6;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+  for (let n = 1; n * paso <= LARGO_GUIA; n++) {
+    x += vx * paso;
+    y += vy * paso;
+    if (x < RADIO) { x = 2 * RADIO - x; vx = -vx; }
+    else if (x > ANCHO - RADIO) { x = 2 * (ANCHO - RADIO) - x; vx = -vx; }
+    if (y - RADIO <= yTecho() || tocaAlguna(x, y)) break;
+    if (n % 4 === 0 && n * paso > RADIO + 8) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function dibujarCanon() {
+  // Base
+  ctx.fillStyle = "#3a3170";
+  ctx.beginPath();
+  ctx.arc(CANON_X, CANON_Y + 6, RADIO + 14, Math.PI, 0);
+  ctx.lineTo(CANON_X + RADIO + 14, ALTO);
+  ctx.lineTo(CANON_X - RADIO - 14, ALTO);
+  ctx.closePath();
+  ctx.fill();
+
+  // Flecha que gira con la puntería
+  ctx.save();
+  ctx.translate(CANON_X, CANON_Y);
+  ctx.rotate(angulo);
+  ctx.fillStyle = "#ffd54f";
+  ctx.beginPath();
+  ctx.moveTo(0, -RADIO - 26);
+  ctx.lineTo(9, -RADIO - 8);
+  ctx.lineTo(-9, -RADIO - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Burbuja cargada y la siguiente
+  if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
+  if (siguiente) {
+    dibujarBurbuja(62, CANON_Y + 14, siguiente, RADIO * 0.72);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Siguiente", 62, CANON_Y - 12);
+  }
+}
+
+function dibujar() {
+  ctx.setTransform(lienzo.width / ANCHO, 0, 0, lienzo.height / ALTO, 0, 0);
+  dibujarFondo();
+
+  for (let f = 0; f <= FILAS_MAX; f++) {
+    for (let c = 0; c < columnasDeFila(f); c++) {
+      if (!rejilla[f][c]) continue;
+      const p = centro(f, c);
+      dibujarBurbuja(p.x, p.y, rejilla[f][c]);
+    }
+  }
+
+  for (const e of efectos) {
+    if (e.tipo === "explota") {
+      const avance = Math.max(0, e.t) / 0.22;
+      dibujarBurbuja(e.x, e.y, e.color, RADIO * (1 + 0.5 * avance), 1 - avance);
+    } else {
+      dibujarBurbuja(e.x, e.y, e.color);
+    }
+  }
+
+  if (estado === "jugando" && !disparo) dibujarGuia();
+  dibujarCanon();
+  if (disparo) dibujarBurbuja(disparo.x, disparo.y, disparo.color);
+}
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+
+// Ajusta la nitidez del dibujo al tamaño real de la pantalla
+function ajustarTamano() {
+  const marco = lienzo.getBoundingClientRect();
+  const densidad = window.devicePixelRatio || 1;
+  lienzo.width = Math.max(1, Math.round(marco.width * densidad));
+  lienzo.height = Math.max(1, Math.round(marco.height * densidad));
+}
+
+let instanteAnterior = 0;
+function bucle(ahora) {
+  const dt = Math.min((ahora - instanteAnterior) / 1000, 0.033);
+  instanteAnterior = ahora;
+  actualizar(dt);
+  dibujar();
+  requestAnimationFrame(bucle);
+}
+
+window.addEventListener("resize", ajustarTamano);
+ajustarTamano();
+cargarNivel(0);
+requestAnimationFrame(bucle);
