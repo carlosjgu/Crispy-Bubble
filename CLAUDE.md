@@ -1,0 +1,42 @@
+# CLAUDE.md — Videojuego de cumpleaños (bubble shooter)
+
+## Qué es
+Juego para móvil tipo "bubble shooter" (disparar burbujas hacia arriba; tres o
+más del mismo color explotan), hecho como regalo de cumpleaños.
+**Fecha límite: 8 de diciembre de 2026.**
+
+## Reglas de trabajo
+1. **La versión más simple primero.** Primero que funcione, luego que quede
+   bonito. No añadir nada que no se haya pedido.
+2. **Commit de Git antes de cada cambio grande**, para poder volver atrás.
+3. **Explicar todo en lenguaje sencillo.** Carlos no es programador: nada de
+   jerga sin traducir, y decir siempre qué se ha hecho y cómo probarlo.
+4. Trabajar en español.
+5. Preguntar antes de borrar o sobrescribir nada, antes de instalar nada y
+   antes de publicar o subir nada a internet.
+6. Nada de datos inventados: si hay duda, decir «no estoy seguro».
+
+## Requisitos del juego
+- Android (Chrome) en vertical y con el dedo; también iPhone (Safari).
+  Instalable como app (PWA).
+- 10 niveles de dificultad creciente: más colores y un techo que baja cada
+  cierto número de disparos.
+- Los niveles viven en un archivo aparte, fácil de ajustar a mano.
+- El progreso se guarda en el móvil: al volver, sigue en su nivel.
+  Reintentos ilimitados.
+- Al completar el nivel 10: pantalla final con un botón que reproduce un
+  audio y, cuando termina, muestra un vale con botón para descargarlo.
+- Atajo oculto: tocar cinco veces el título salta a la pantalla final.
+
+## Límite legal
+Se copia el género (mecánicas comunes de los bubble shooter), no un juego
+concreto. Nombre, personajes, gráficos, sonidos y niveles son propios: nada
+tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
+
+## Técnica (decisiones)
+- HTML + CSS + JavaScript puro, sin instalar nada y sin librerías externas.
+- Publicación gratuita con GitHub Pages.
+
+## Archivos que pone Carlos
+Se concretan en la etapa de la pantalla final (carpeta y nombres exactos
+quedarán apuntados aquí).
