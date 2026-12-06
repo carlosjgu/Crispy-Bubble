@@ -2,13 +2,10 @@
 
 /* =====================================================================
    ASPECTO DEL JUEGO: todo lo que se pinta en pantalla
-   Las burbujas con comida dentro, el bar de fondo, el barril que dispara
+   Las burbujas de colores, el bar de fondo, el barril que dispara
    y las dos mascotas (Caña, el pingüino camarero, y Tapa, la gata
    cocinera). Las reglas del juego están en juego.js.
    ===================================================================== */
-
-// Qué lleva dentro cada burbuja, según su color (la letra es la de niveles.js)
-const COMIDA = { R: "🍅", Z: "🐟", V: "🥑", A: "🍺", M: "🍇", N: "🍊", C: "🧊" };
 
 const FUENTE_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 const FUENTE_ARCADE = 'system-ui, "Arial Black", sans-serif';
@@ -31,31 +28,40 @@ for (let i = 0; i < 18; i++) {
 
 function pintarBurbuja(g, x, y, radio, letra) {
   const color = COLORES[letra];
-  const cuerpo = g.createRadialGradient(x - radio * 0.3, y - radio * 0.35, radio * 0.1, x, y, radio);
+
+  // Bola de cristal de un solo color: clara arriba a la izquierda (donde le
+  // da la luz) y oscura hacia el borde
+  const cuerpo = g.createRadialGradient(x - radio * 0.35, y - radio * 0.4, radio * 0.05, x, y, radio);
   cuerpo.addColorStop(0, color.claro);
-  cuerpo.addColorStop(0.72, color.base);
+  cuerpo.addColorStop(0.42, color.base);
   cuerpo.addColorStop(1, color.oscuro);
   g.fillStyle = cuerpo;
   g.beginPath();
   g.arc(x, y, radio - 1, 0, CIRCULO);
   g.fill();
 
-  // La comida de dentro
-  g.font = Math.round(radio * 1.02) + "px " + FUENTE_EMOJI;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillStyle = "#000";
-  g.fillText(COMIDA[letra], x, y + radio * 0.08);
-
-  // Borde y brillo de cristal
-  g.strokeStyle = "rgba(255, 255, 255, 0.4)";
-  g.lineWidth = 1.5;
+  // Luz que rebota por abajo a la derecha
+  g.lineCap = "round";
+  g.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  g.lineWidth = radio * 0.1;
   g.beginPath();
-  g.arc(x, y, radio - 1.8, 0, CIRCULO);
+  g.arc(x, y, radio * 0.7, Math.PI * 0.1, Math.PI * 0.42);
   g.stroke();
-  g.fillStyle = "rgba(255, 255, 255, 0.6)";
+
+  // Contorno fino
+  g.strokeStyle = color.oscuro;
+  g.lineWidth = 1.3;
   g.beginPath();
-  g.ellipse(x - radio * 0.4, y - radio * 0.48, radio * 0.24, radio * 0.12, -0.6, 0, CIRCULO);
+  g.arc(x, y, radio - 1.5, 0, CIRCULO);
+  g.stroke();
+
+  // Brillos: una mancha blanca y un puntito
+  g.fillStyle = "rgba(255, 255, 255, 0.8)";
+  g.beginPath();
+  g.ellipse(x - radio * 0.36, y - radio * 0.43, radio * 0.3, radio * 0.16, -0.65, 0, CIRCULO);
+  g.fill();
+  g.beginPath();
+  g.arc(x - radio * 0.63, y - radio * 0.1, radio * 0.07, 0, CIRCULO);
   g.fill();
 }
 

@@ -38,10 +38,12 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - Publicación gratuita con GitHub Pages.
 
 ## Cómo está montado
-- El juego se llama «Puzzle Birra» (guiño al juego que ella jugaba, sin
-  usar la palabra «Bobble», que es la marca). Tema: bar, comida y cervezas;
-  estilo recreativa. Hay dos mascotas, una a cada lado del barril: Caña
-  (pingüino camarero) y Tapa (gata cocinera). Son propias: nada de dragones.
+- El juego se llama «Crispy Bubble» (nombre elegido por Carlos: guiño a
+  «Cris» y al juego que ella jugaba, sin usar «Bobble», que es la marca).
+  Tema: bar; estilo recreativa. Las burbujas son bolas sólidas y brillantes
+  de un solo color, sin dibujos dentro (así las prefiere Carlos). Hay dos
+  mascotas, una a cada lado del barril: Caña (pingüino camarero) y Tapa
+  (gata cocinera). Son propias: nada de dragones.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
