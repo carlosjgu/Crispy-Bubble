@@ -35,7 +35,13 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 
 ## Técnica (decisiones)
 - HTML + CSS + JavaScript puro, sin instalar nada y sin librerías externas.
-- Publicación gratuita con GitHub Pages.
+- Publicación gratuita con GitHub Pages. Publicado el 6 de diciembre de
+  2026 en https://carlosjgu.github.io/Crispy-Bubble/ (la dirección
+  distingue mayúsculas: con «crispy-bubble» en minúsculas no funciona).
+  Repositorio público: https://github.com/carlosjgu/Crispy-Bubble
+- Para publicar una versión nueva (siempre con el visto bueno de Carlos):
+  `git push origin main main:gh-pages`. La web sale de la rama `gh-pages`,
+  que debe ir siempre igual que `main`; tarda alrededor de un minuto.
 
 ## Cómo está montado
 - El juego se llama «Crispy Bubble» (nombre elegido por Carlos: guiño a
