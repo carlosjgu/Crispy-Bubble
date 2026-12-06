@@ -41,8 +41,9 @@ body {
   touch-action: none; /* que el dedo no mueva la página al apuntar */
 }
 
-/* Cartel de "nivel superado" / "has perdido" */
-#aviso {
+/* Pantallas que se ponen encima del juego:
+   la de inicio y el cartel de "nivel superado" / "has perdido" */
+.pantalla {
   position: absolute;
   top: 0;
   right: 0;
@@ -59,22 +60,28 @@ body {
   background: rgba(8, 10, 30, 0.78);
 }
 
-#aviso.oculto {
+.pantalla.oculto {
   display: none;
 }
 
-#aviso h2 {
+.pantalla h1 {
+  margin: 0 0 8px;
+  font-size: 44px;
+  letter-spacing: 2px;
+}
+
+.pantalla h2 {
   margin: 0;
   font-size: 30px;
 }
 
-#aviso p {
+.pantalla p {
   margin: 0;
   font-size: 17px;
   opacity: 0.85;
 }
 
-#aviso button {
+.pantalla button {
   margin-top: 12px;
   padding: 14px 32px;
   font-size: 19px;

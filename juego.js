@@ -44,8 +44,13 @@ const aviso = document.getElementById("aviso");
 const avisoTitulo = document.getElementById("aviso-titulo");
 const avisoTexto = document.getElementById("aviso-texto");
 const avisoBoton = document.getElementById("aviso-boton");
+const inicio = document.getElementById("inicio");
+const inicioTexto = document.getElementById("inicio-texto");
+const inicioBoton = document.getElementById("inicio-boton");
 
 // ---------- Estado de la partida ----------
+let modoPrueba = false;  // true si se ha abierto con ?nivel=N para probar un nivel suelto
+let alPulsarAviso = null; // qué hace el botón del cartel (reintentar, siguiente nivel...)
 let nivelActual = 0;     // qué nivel se está jugando (0 = el primero)
 let rejilla = [];        // rejilla[fila][columna] = letra de color, o null si está vacío
 let techo = 0;           // cuántas filas ha bajado el techo
@@ -57,7 +62,7 @@ let disparo = null;      // la burbuja que va volando, si la hay
 let actual = null;       // color cargado en el cañón
 let siguiente = null;    // color que vendrá después
 let angulo = 0;          // hacia dónde apunta el cañón (0 = recto hacia arriba)
-let estado = "jugando";  // "jugando", "ganado" o "perdido"
+let estado = "inicio";   // "inicio", "jugando", "ganado" o "perdido"
 let efectos = [];        // burbujas que están explotando o cayendo (solo adorno)
 
 /* =====================================================================
@@ -108,6 +113,74 @@ function colorAlAzar() {
   if (quedan.length === 0) return "R";
   return quedan[Math.floor(Math.random() * quedan.length)];
 }
+
+/* =====================================================================
+   PROGRESO GUARDADO
+   Se apunta en el propio móvil qué nivel toca jugar (0 = el primero).
+   Cuando se han completado todos, se guarda el número total de niveles.
+   ===================================================================== */
+
+const CLAVE_PROGRESO = "juego-burbujas-nivel";
+
+function leerProgreso() {
+  try {
+    const n = parseInt(localStorage.getItem(CLAVE_PROGRESO), 10);
+    if (n >= 0 && n <= NIVELES.length) return n;
+  } catch (error) { /* si el móvil no deja guardar, se juega igual */ }
+  return 0;
+}
+
+function guardarProgreso(n) {
+  if (modoPrueba) return; // probando un nivel suelto no se toca el progreso
+  try {
+    localStorage.setItem(CLAVE_PROGRESO, String(n));
+  } catch (error) { /* si el móvil no deja guardar, se juega igual */ }
+}
+
+/* =====================================================================
+   PANTALLA DE INICIO Y CARTELES
+   ===================================================================== */
+
+function mostrarInicio() {
+  const guardado = leerProgreso();
+  const todoCompletado = guardado >= NIVELES.length;
+  cargarNivel(todoCompletado ? 0 : guardado); // se ve de fondo
+  estado = "inicio";
+
+  if (todoCompletado) {
+    inicioTexto.textContent = "¡Has completado los " + NIVELES.length + " niveles!";
+    inicioBoton.textContent = "Jugar otra vez";
+  } else if (guardado > 0) {
+    inicioTexto.textContent = "Vas por el nivel " + (guardado + 1) + " de " + NIVELES.length;
+    inicioBoton.textContent = "Continuar";
+  } else {
+    inicioTexto.textContent = NIVELES.length + " niveles";
+    inicioBoton.textContent = "Jugar";
+  }
+  inicio.classList.remove("oculto");
+}
+
+inicioBoton.addEventListener("click", () => {
+  let nivel = leerProgreso();
+  if (nivel >= NIVELES.length) {
+    nivel = 0; // ya lo había completado todo: vuelve a empezar
+    guardarProgreso(0);
+  }
+  inicio.classList.add("oculto");
+  cargarNivel(nivel);
+});
+
+function mostrarAviso(titulo, texto, boton, accion) {
+  avisoTitulo.textContent = titulo;
+  avisoTexto.textContent = texto;
+  avisoBoton.textContent = boton;
+  alPulsarAviso = accion;
+  aviso.classList.remove("oculto");
+}
+
+avisoBoton.addEventListener("click", () => {
+  if (alPulsarAviso) alPulsarAviso();
+});
 
 /* =====================================================================
    EMPEZAR UN NIVEL
@@ -197,8 +270,6 @@ lienzo.addEventListener("pointercancel", (evento) => {
 // Que una pulsación larga no abra el menú del navegador
 lienzo.addEventListener("contextmenu", (evento) => evento.preventDefault());
 
-avisoBoton.addEventListener("click", () => cargarNivel(nivelActual));
-
 /* =====================================================================
    MOVIMIENTO DE LA BURBUJA DISPARADA
    ===================================================================== */
@@ -206,11 +277,16 @@ avisoBoton.addEventListener("click", () => cargarNivel(nivelActual));
 // ¿Una burbuja en el punto (x, y) estaría tocando a alguna del tablero?
 function tocaAlguna(x, y) {
   const limite = (2 * RADIO * MARGEN_CHOQUE) ** 2;
+  const yPrimeraFila = yTecho() + RADIO;
   for (let f = 0; f <= FILAS_MAX; f++) {
-    for (let c = 0; c < columnasDeFila(f); c++) {
-      if (!rejilla[f][c]) continue;
-      const p = centro(f, c);
-      if ((p.x - x) ** 2 + (p.y - y) ** 2 < limite) return true;
+    const dy = yPrimeraFila + f * ALTO_FILA - y;
+    if (dy > 2 * RADIO || dy < -2 * RADIO) continue; // fila demasiado lejos: ni se mira
+    const fila = rejilla[f];
+    const xPrimera = RADIO + (f % 2 === 0 ? 0 : RADIO);
+    for (let c = 0; c < fila.length; c++) {
+      if (!fila[c]) continue;
+      const dx = xPrimera + c * 2 * RADIO - x;
+      if (dx * dx + dy * dy < limite) return true;
     }
   }
   return false;
@@ -388,19 +464,28 @@ function resolver(f, c) {
 
 function terminar(resultado) {
   estado = resultado;
+  const nivel = nivelActual;
+  const total = NIVELES.length;
+  const eraElUltimo = nivel + 1 >= total;
+
+  // El avance se guarda al instante, por si cierra el juego justo ahora
+  if (resultado === "ganado") guardarProgreso(nivel + 1);
+
   // Pequeña espera para que se vea la última explosión antes del cartel
   setTimeout(() => {
-    if (estado !== resultado) return;
-    if (resultado === "ganado") {
-      avisoTitulo.textContent = "¡Nivel superado!";
-      avisoTexto.textContent = "Has limpiado todas las burbujas.";
-      avisoBoton.textContent = "Jugar otra vez";
+    if (estado !== resultado || nivelActual !== nivel) return;
+    if (resultado === "perdido") {
+      mostrarAviso("¡Oh, no!", "Las burbujas han cruzado la línea.",
+        "Reintentar", () => cargarNivel(nivel));
+    } else if (!eraElUltimo) {
+      mostrarAviso("¡Nivel " + (nivel + 1) + " superado!",
+        "Ahora, el nivel " + (nivel + 2) + " de " + total + ".",
+        "Siguiente nivel", () => cargarNivel(nivel + 1));
     } else {
-      avisoTitulo.textContent = "¡Oh, no!";
-      avisoTexto.textContent = "Las burbujas han cruzado la línea.";
-      avisoBoton.textContent = "Reintentar";
+      // (En la etapa 4 aquí irá la pantalla final con el audio y el vale)
+      mostrarAviso("¡Lo has conseguido!", "Has completado los " + total + " niveles.",
+        "Volver al inicio", mostrarInicio);
     }
-    aviso.classList.remove("oculto");
   }, 700);
 }
 
@@ -473,7 +558,7 @@ function dibujarFondo() {
   ctx.font = "bold 14px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.fillStyle = "#ffd54f";
-  ctx.fillText(NIVELES[nivelActual].nombre, 12, ARRIBA / 2);
+  ctx.fillText("Nivel " + (nivelActual + 1), 12, ARRIBA / 2);
 
   // Cuenta atrás del techo
   const faltan = disparosQueFaltan();
@@ -615,5 +700,15 @@ function bucle(ahora) {
 
 window.addEventListener("resize", ajustarTamano);
 ajustarTamano();
-cargarNivel(0);
+
+// Ayuda para ajustar niveles: abrir la página con ?nivel=7 al final de la
+// dirección salta directo al nivel 7, sin tocar el progreso guardado.
+const nivelDePrueba = parseInt(new URLSearchParams(location.search).get("nivel"), 10);
+if (nivelDePrueba >= 1 && nivelDePrueba <= NIVELES.length) {
+  modoPrueba = true;
+  inicio.classList.add("oculto");
+  cargarNivel(nivelDePrueba - 1);
+} else {
+  mostrarInicio();
+}
 requestAnimationFrame(bucle);

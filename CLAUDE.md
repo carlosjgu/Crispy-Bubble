@@ -37,6 +37,18 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - HTML + CSS + JavaScript puro, sin instalar nada y sin librerías externas.
 - Publicación gratuita con GitHub Pages.
 
+## Cómo está montado
+- `index.html` (página), `estilo.css` (aspecto), `juego.js` (reglas) y
+  `niveles.js` (los 10 niveles; es el archivo que Carlos ajusta a mano).
+- Probar en el ordenador: doble clic en `index.html`, o
+  `node herramientas/servidor.js` y abrir http://localhost:8123.
+- Saltar a un nivel suelto para probarlo: añadir `?nivel=7` a la dirección
+  (no toca el progreso guardado).
+- Calibrar dificultad: `node herramientas/probar-niveles.js 80` hace que un
+  jugador automático juegue 80 partidas de cada nivel y da el % ganado.
+  Es una referencia aproximada, no sustituye a probarlo una persona.
+- `herramientas/` no forma parte del juego.
+
 ## Archivos que pone Carlos
 Se concretan en la etapa de la pantalla final (carpeta y nombres exactos
 quedarán apuntados aquí).
