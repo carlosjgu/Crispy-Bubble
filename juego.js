@@ -48,7 +48,11 @@ const avisoBoton = document.getElementById("aviso-boton");
 // ---------- Estado de la partida ----------
 let nivelActual = 0;     // qué nivel se está jugando (0 = el primero)
 let rejilla = [];        // rejilla[fila][columna] = letra de color, o null si está vacío
-let techo = 0;           // cuántas filas ha bajado el techo (se usará en la etapa 2)
+let techo = 0;           // cuántas filas ha bajado el techo
+let techoVisual = 0;     // lo mismo, pero suavizado para que se vea bajar poco a poco
+let disparosHechos = 0;  // disparos desde la última vez que bajó el techo
+let reloj = 0;           // segundos de partida (para el temblor de aviso)
+let dedo = null;         // qué dedo (o ratón) está apuntando ahora mismo
 let disparo = null;      // la burbuja que va volando, si la hay
 let actual = null;       // color cargado en el cañón
 let siguiente = null;    // color que vendrá después
@@ -127,6 +131,9 @@ function cargarNivel(indice) {
   });
 
   techo = 0;
+  techoVisual = 0;
+  disparosHechos = 0;
+  dedo = null;
   disparo = null;
   efectos = [];
   angulo = 0;
@@ -140,14 +147,17 @@ function cargarNivel(indice) {
    APUNTAR Y DISPARAR
    ===================================================================== */
 
+// Gira el cañón hacia donde está el dedo (o el ratón).
+// Devuelve false si el dedo está a la altura del cañón o por debajo:
+// ahí no se apunta, y soltar el dedo en esa zona cancela el disparo.
 function apuntar(evento) {
   const marco = lienzo.getBoundingClientRect();
   const x = (evento.clientX - marco.left) * ANCHO / marco.width;
   const y = (evento.clientY - marco.top) * ALTO / marco.height;
-  const dx = x - CANON_X;
-  const dy = Math.min(y - CANON_Y, -10); // siempre se apunta hacia arriba
-  const a = Math.atan2(dx, -dy);
+  if (y > CANON_Y - RADIO) return false;
+  const a = Math.atan2(x - CANON_X, CANON_Y - y);
   angulo = Math.max(-ANGULO_MAX, Math.min(ANGULO_MAX, a));
+  return true;
 }
 
 function disparar() {
@@ -163,12 +173,29 @@ function disparar() {
   siguiente = colorAlAzar();
 }
 
-lienzo.addEventListener("pointermove", apuntar);
-lienzo.addEventListener("pointerdown", apuntar);
-lienzo.addEventListener("pointerup", (evento) => {
+// Con el dedo: tocar y arrastrar para apuntar, soltar para disparar.
+// Con el ratón: mover para apuntar, clic para disparar.
+lienzo.addEventListener("pointerdown", (evento) => {
+  if (dedo !== null) return; // ya hay un dedo apuntando: se ignoran los demás
+  dedo = evento.pointerId;
+  try { lienzo.setPointerCapture(dedo); } catch (error) { /* no pasa nada */ }
   apuntar(evento);
-  disparar();
 });
+lienzo.addEventListener("pointermove", (evento) => {
+  if (evento.pointerId === dedo || (dedo === null && evento.pointerType === "mouse")) {
+    apuntar(evento);
+  }
+});
+lienzo.addEventListener("pointerup", (evento) => {
+  if (evento.pointerId !== dedo) return;
+  dedo = null;
+  if (apuntar(evento)) disparar();
+});
+lienzo.addEventListener("pointercancel", (evento) => {
+  if (evento.pointerId === dedo) dedo = null;
+});
+// Que una pulsación larga no abra el menú del navegador
+lienzo.addEventListener("contextmenu", (evento) => evento.preventDefault());
 
 avisoBoton.addEventListener("click", () => cargarNivel(nivelActual));
 
@@ -218,7 +245,7 @@ function moverDisparo(dt) {
 function pegarDisparo() {
   let mejor = null;
   let mejorDistancia = Infinity;
-  for (let f = 0; f <= FILAS_MAX; f++) {
+  for (let f = 0; f <= FILAS_MAX - techo; f++) {
     for (let c = 0; c < columnasDeFila(f); c++) {
       if (rejilla[f][c]) continue;
       // Solo valen huecos pegados al techo o a otra burbuja
@@ -295,6 +322,24 @@ function soltarColgantes() {
   }
 }
 
+// Cada cuántos disparos baja el techo en este nivel (0 = no baja nunca)
+function disparosParaBajar() {
+  return NIVELES[nivelActual].disparosParaBajar || 0;
+}
+
+// Disparos que faltan para que baje el techo (o null si no baja)
+function disparosQueFaltan() {
+  const cada = disparosParaBajar();
+  return cada > 0 ? cada - disparosHechos : null;
+}
+
+// Aviso: las burbujas tiemblan cuando el techo está a punto de bajar
+function temblor() {
+  const faltan = disparosQueFaltan();
+  if (faltan === null || faltan > 2 || estado !== "jugando") return 0;
+  return Math.sin(reloj * 45) * (faltan === 1 ? 1.8 : 0.9);
+}
+
 function hayBurbujaEnLaLinea() {
   for (let f = 0; f <= FILAS_MAX; f++) {
     if (f + techo < FILAS_MAX) continue;
@@ -320,6 +365,17 @@ function resolver(f, c) {
     terminar("ganado");
     return;
   }
+
+  // Cada cierto número de disparos, el techo baja una fila
+  const cada = disparosParaBajar();
+  if (cada > 0) {
+    disparosHechos++;
+    if (disparosHechos >= cada) {
+      disparosHechos = 0;
+      techo++;
+    }
+  }
+
   if (hayBurbujaEnLaLinea()) {
     terminar("perdido");
     return;
@@ -353,7 +409,12 @@ function terminar(resultado) {
    ===================================================================== */
 
 function actualizar(dt) {
+  reloj += dt;
   if (disparo) moverDisparo(dt);
+
+  // El techo se desliza suavemente hasta su nueva posición
+  techoVisual += (techo - techoVisual) * Math.min(1, dt * 14);
+  if (Math.abs(techo - techoVisual) < 0.005) techoVisual = techo;
 
   for (const e of efectos) {
     if (e.tipo === "explota") {
@@ -414,11 +475,25 @@ function dibujarFondo() {
   ctx.fillStyle = "#ffd54f";
   ctx.fillText(NIVELES[nivelActual].nombre, 12, ARRIBA / 2);
 
-  // Techo (crece hacia abajo cuando baja)
+  // Cuenta atrás del techo
+  const faltan = disparosQueFaltan();
+  if (faltan !== null) {
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillStyle = faltan <= 2 ? "#ff8a80" : "rgba(255, 255, 255, 0.8)";
+    ctx.fillText("Techo baja en " + faltan, ANCHO - 12, ARRIBA / 2);
+  }
+
+  // Techo (un bloque que crece hacia abajo cuando baja)
+  const bajoTecho = ARRIBA + techoVisual * ALTO_FILA;
   ctx.fillStyle = "#3a3170";
-  ctx.fillRect(0, ARRIBA, ANCHO, techo * ALTO_FILA);
+  ctx.fillRect(0, ARRIBA, ANCHO, bajoTecho - ARRIBA);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  for (let y = ARRIBA + ALTO_FILA; y < bajoTecho - 1; y += ALTO_FILA) {
+    ctx.fillRect(0, y - 2, ANCHO, 2);
+  }
   ctx.fillStyle = "#8f84d8";
-  ctx.fillRect(0, yTecho() - 3, ANCHO, 3);
+  ctx.fillRect(0, bajoTecho - 3, ANCHO, 3);
 
   // Línea límite: si una burbuja la cruza, se pierde
   ctx.strokeStyle = "rgba(255, 110, 110, 0.75)";
@@ -492,11 +567,14 @@ function dibujar() {
   ctx.setTransform(lienzo.width / ANCHO, 0, 0, lienzo.height / ALTO, 0, 0);
   dibujarFondo();
 
+  // Las burbujas del tablero (con el temblor de aviso y el deslizamiento del techo)
+  const tiembla = temblor();
+  const desliza = (techoVisual - techo) * ALTO_FILA;
   for (let f = 0; f <= FILAS_MAX; f++) {
     for (let c = 0; c < columnasDeFila(f); c++) {
       if (!rejilla[f][c]) continue;
       const p = centro(f, c);
-      dibujarBurbuja(p.x, p.y, rejilla[f][c]);
+      dibujarBurbuja(p.x + tiembla, p.y + desliza, rejilla[f][c]);
     }
   }
 

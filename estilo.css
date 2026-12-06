@@ -6,8 +6,14 @@ html, body {
   background: #0d1024;
   overflow: hidden;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* En el móvil: nada de seleccionar texto, menús al mantener pulsado,
+     recargar al tirar hacia abajo ni zoom con dos toques. */
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  touch-action: none;
 }
 
 body {
@@ -20,9 +26,12 @@ body {
    y ocupa todo lo que puede de la pantalla. */
 #marco {
   position: relative;
-  aspect-ratio: 9 / 16;
   width: min(100vw, calc(100vh * 9 / 16));
+  height: min(100vh, calc(100vw * 16 / 9));
+  /* Igual, pero midiendo la pantalla sin contar las barras del navegador
+     del móvil (los móviles antiguos ignoran estas dos líneas y usan las de arriba) */
   width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 16 / 9));
 }
 
 #lienzo {
@@ -35,7 +44,10 @@ body {
 /* Cartel de "nivel superado" / "has perdido" */
 #aviso {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

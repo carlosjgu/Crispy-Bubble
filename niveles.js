@@ -22,6 +22,7 @@
 const NIVELES = [
   {
     nombre: "Nivel 1",
+    disparosParaBajar: 8,   // cada cuántos disparos baja el techo (0 = nunca)
     filas: [
       "RRAAZZVV",
       " RRAAZZV",
