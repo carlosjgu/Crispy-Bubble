@@ -81,14 +81,63 @@ body {
   opacity: 0.85;
 }
 
-.pantalla button {
+.pantalla button,
+.pantalla .boton {
+  display: inline-block;
   margin-top: 12px;
   padding: 14px 32px;
+  font-family: inherit;
   font-size: 19px;
   font-weight: 700;
   color: #1a1440;
+  text-decoration: none;
   background: #ffd54f;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.pantalla button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Botón secundario, menos llamativo */
+.pantalla button.discreto {
+  margin-top: 4px;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 400;
+  color: #fff;
+  text-decoration: underline;
+  background: none;
+}
+
+.pantalla button.oculto,
+#final-vale.oculto {
+  display: none;
+}
+
+/* Pantalla final: el vale */
+#final {
+  background: rgba(8, 10, 30, 0.93);
+}
+
+#final-vale {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+#vale-imagen {
+  max-width: 100%;
+  /* El vale ocupa como mucho el 40 % del alto del marco del juego,
+     para que el botón de descarga quepa siempre debajo */
+  max-height: min(40vh, calc(100vw * 16 / 9 * 0.4));
+  max-height: min(40dvh, calc(100vw * 16 / 9 * 0.4));
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  /* Aquí sí se permite mantener pulsado para guardar la imagen */
+  -webkit-touch-callout: default;
 }

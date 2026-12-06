@@ -50,5 +50,10 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - `herramientas/` no forma parte del juego.
 
 ## Archivos que pone Carlos
-Se concretan en la etapa de la pantalla final (carpeta y nombres exactos
-quedarán apuntados aquí).
+En la carpeta `regalo/`, con estos nombres exactos (sustituyen a los de
+prueba que hay ahora):
+- `regalo/audio.m4a` — el mensaje de audio (grabado con un iPhone).
+- `regalo/vale.png` — la imagen del vale.
+
+Si el vale llega en otro formato (JPG, PDF), hay que cambiar el nombre en
+`index.html` (aparece dos veces: la imagen y el botón de descarga).

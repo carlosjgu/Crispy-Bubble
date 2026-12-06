@@ -28,7 +28,7 @@ function crearJuego() {
   const elemento = () => ({
     addEventListener: nada,
     setPointerCapture: nada,
-    classList: { add: nada, remove: nada, contains: () => false },
+    classList: { add: nada, remove: nada, toggle: nada, contains: () => false },
     getContext: () => new Proxy({}, { get: () => nada }),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 640 }),
     textContent: "",

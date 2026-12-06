@@ -16,6 +16,20 @@
       <h1 id="titulo">BURBUJAS</h1>
       <p id="inicio-texto"></p>
       <button id="inicio-boton" type="button">Jugar</button>
+      <button id="inicio-regalo" class="discreto oculto" type="button">Ver mi regalo</button>
+    </div>
+
+    <!-- Pantalla final: mensaje de audio y, al terminar, el vale -->
+    <div id="final" class="pantalla oculto">
+      <h2>¡Lo has conseguido!</h2>
+      <p id="final-texto"></p>
+      <button id="final-escuchar" type="button"></button>
+      <div id="final-vale" class="oculto">
+        <img id="vale-imagen" src="regalo/vale.png" alt="Tu vale">
+        <a id="vale-descargar" class="boton" href="regalo/vale.png" download="vale.png">Descargar vale</a>
+      </div>
+      <button id="final-volver" class="discreto" type="button">Volver al inicio</button>
+      <audio id="mensaje" src="regalo/audio.m4a" preload="none"></audio>
     </div>
 
     <!-- Cartel que aparece al ganar o perder -->

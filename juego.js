@@ -47,6 +47,14 @@ const avisoBoton = document.getElementById("aviso-boton");
 const inicio = document.getElementById("inicio");
 const inicioTexto = document.getElementById("inicio-texto");
 const inicioBoton = document.getElementById("inicio-boton");
+const inicioRegalo = document.getElementById("inicio-regalo");
+const titulo = document.getElementById("titulo");
+const final = document.getElementById("final");
+const finalTexto = document.getElementById("final-texto");
+const finalEscuchar = document.getElementById("final-escuchar");
+const finalVale = document.getElementById("final-vale");
+const finalVolver = document.getElementById("final-volver");
+const mensaje = document.getElementById("mensaje"); // el audio del regalo
 
 // ---------- Estado de la partida ----------
 let modoPrueba = false;  // true si se ha abierto con ?nivel=N para probar un nivel suelto
@@ -62,7 +70,9 @@ let disparo = null;      // la burbuja que va volando, si la hay
 let actual = null;       // color cargado en el cañón
 let siguiente = null;    // color que vendrá después
 let angulo = 0;          // hacia dónde apunta el cañón (0 = recto hacia arriba)
-let estado = "inicio";   // "inicio", "jugando", "ganado" o "perdido"
+let estado = "inicio";   // "inicio", "jugando", "ganado", "perdido" o "final"
+let toquesTitulo = 0;    // toques seguidos en el título (atajo oculto)
+let ultimoToqueTitulo = 0;
 let efectos = [];        // burbujas que están explotando o cayendo (solo adorno)
 
 /* =====================================================================
@@ -137,6 +147,25 @@ function guardarProgreso(n) {
   } catch (error) { /* si el móvil no deja guardar, se juega igual */ }
 }
 
+// Una vez completado el juego, el regalo queda disponible para siempre
+// en la pantalla de inicio, aunque vuelva a empezar desde el nivel 1.
+const CLAVE_REGALO = "juego-burbujas-regalo";
+
+function regaloDesbloqueado() {
+  try {
+    return localStorage.getItem(CLAVE_REGALO) === "1";
+  } catch (error) {
+    return false;
+  }
+}
+
+function desbloquearRegalo() {
+  if (modoPrueba) return;
+  try {
+    localStorage.setItem(CLAVE_REGALO, "1");
+  } catch (error) { /* si el móvil no deja guardar, se juega igual */ }
+}
+
 /* =====================================================================
    PANTALLA DE INICIO Y CARTELES
    ===================================================================== */
@@ -157,8 +186,13 @@ function mostrarInicio() {
     inicioTexto.textContent = NIVELES.length + " niveles";
     inicioBoton.textContent = "Jugar";
   }
+  inicioRegalo.classList.toggle("oculto", !regaloDesbloqueado());
+  aviso.classList.add("oculto");
+  final.classList.add("oculto");
   inicio.classList.remove("oculto");
 }
+
+inicioRegalo.addEventListener("click", mostrarFinal);
 
 inicioBoton.addEventListener("click", () => {
   let nivel = leerProgreso();
@@ -181,6 +215,77 @@ function mostrarAviso(titulo, texto, boton, accion) {
 avisoBoton.addEventListener("click", () => {
   if (alPulsarAviso) alPulsarAviso();
 });
+
+/* =====================================================================
+   PANTALLA FINAL: EL REGALO
+   Un botón reproduce el audio (regalo/audio.m4a). Cuando termina de
+   sonar, aparece el vale (regalo/vale.png) con su botón de descarga.
+   ===================================================================== */
+
+function pararMensaje() {
+  try {
+    mensaje.pause();
+    mensaje.currentTime = 0;
+  } catch (error) { /* el audio aún no estaba cargado: no hay nada que parar */ }
+}
+
+function mostrarFinal() {
+  estado = "final";
+  dedo = null;
+  disparo = null;
+  pararMensaje();
+  finalTexto.textContent = "Has completado todos los niveles. Tienes un mensaje esperándote.";
+  finalEscuchar.textContent = "▶ Escuchar mensaje";
+  finalEscuchar.disabled = false;
+  finalVale.classList.add("oculto");
+  inicio.classList.add("oculto");
+  aviso.classList.add("oculto");
+  final.classList.remove("oculto");
+}
+
+function mostrarVale(audioFallido) {
+  if (estado !== "final") return;
+  finalTexto.textContent = audioFallido === true
+    ? "No se ha podido reproducir el mensaje, pero aquí tienes tu vale:"
+    : "Y esto es para ti:";
+  finalEscuchar.textContent = "▶ Escuchar otra vez";
+  finalEscuchar.disabled = false;
+  finalVale.classList.remove("oculto");
+}
+
+finalEscuchar.addEventListener("click", () => {
+  finalEscuchar.disabled = true;
+  finalEscuchar.textContent = "Sonando…";
+  pararMensaje();
+  // Si el audio no puede sonar (archivo que falta, móvil que lo bloquea),
+  // no se la deja atascada: se enseña el vale igualmente.
+  const intento = mensaje.play();
+  if (intento && intento.catch) intento.catch(() => mostrarVale(true));
+});
+
+mensaje.addEventListener("ended", () => mostrarVale(false));
+
+finalVolver.addEventListener("click", () => {
+  pararMensaje();
+  mostrarInicio();
+});
+
+/* =====================================================================
+   ATAJO OCULTO: cinco toques seguidos en el título saltan al final
+   (vale el título de la pantalla de inicio y el de arriba durante el juego)
+   ===================================================================== */
+
+function toqueEnTitulo() {
+  const ahora = Date.now();
+  toquesTitulo = ahora - ultimoToqueTitulo < 1500 ? toquesTitulo + 1 : 1;
+  ultimoToqueTitulo = ahora;
+  if (toquesTitulo >= 5) {
+    toquesTitulo = 0;
+    mostrarFinal();
+  }
+}
+
+titulo.addEventListener("click", toqueEnTitulo);
 
 /* =====================================================================
    EMPEZAR UN NIVEL
@@ -249,6 +354,12 @@ function disparar() {
 // Con el dedo: tocar y arrastrar para apuntar, soltar para disparar.
 // Con el ratón: mover para apuntar, clic para disparar.
 lienzo.addEventListener("pointerdown", (evento) => {
+  // Un toque en el marcador de arriba no dispara: cuenta para el atajo oculto
+  const marco = lienzo.getBoundingClientRect();
+  if ((evento.clientY - marco.top) * ALTO / marco.height < ARRIBA) {
+    toqueEnTitulo();
+    return;
+  }
   if (dedo !== null) return; // ya hay un dedo apuntando: se ignoran los demás
   dedo = evento.pointerId;
   try { lienzo.setPointerCapture(dedo); } catch (error) { /* no pasa nada */ }
@@ -469,7 +580,10 @@ function terminar(resultado) {
   const eraElUltimo = nivel + 1 >= total;
 
   // El avance se guarda al instante, por si cierra el juego justo ahora
-  if (resultado === "ganado") guardarProgreso(nivel + 1);
+  if (resultado === "ganado") {
+    guardarProgreso(nivel + 1);
+    if (eraElUltimo) desbloquearRegalo();
+  }
 
   // Pequeña espera para que se vea la última explosión antes del cartel
   setTimeout(() => {
@@ -482,9 +596,7 @@ function terminar(resultado) {
         "Ahora, el nivel " + (nivel + 2) + " de " + total + ".",
         "Siguiente nivel", () => cargarNivel(nivel + 1));
     } else {
-      // (En la etapa 4 aquí irá la pantalla final con el audio y el vale)
-      mostrarAviso("¡Lo has conseguido!", "Has completado los " + total + " niveles.",
-        "Volver al inicio", mostrarInicio);
+      mostrarFinal(); // último nivel superado: el regalo
     }
   }, 700);
 }
