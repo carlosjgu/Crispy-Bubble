@@ -3,7 +3,8 @@
 /* =====================================================================
    ASPECTO DEL JUEGO: todo lo que se pinta en pantalla
    Las burbujas con comida dentro, el bar de fondo, el barril que dispara
-   y Jarrita, la mascota. Las reglas del juego están en juego.js.
+   y las dos mascotas (Caña, el pingüino camarero, y Tapa, la gata
+   cocinera). Las reglas del juego están en juego.js.
    ===================================================================== */
 
 // Qué lleva dentro cada burbuja, según su color (la letra es la de niveles.js)
@@ -301,12 +302,13 @@ function dibujarBotonSonido() {
 }
 
 /* ---------------------------------------------------------------------
-   JARRITA, LA MASCOTA (una jarra de cerveza con cara)
+   LAS MASCOTAS: Caña (un pingüino camarero, a la izquierda del barril)
+   y Tapa (una gata cocinera, a la derecha).
    animo: "tranquila", "contenta", "susto", "triste" o "fiesta"
-   (x, y) es el punto del suelo donde se apoya.
+   (x, y) es el punto del suelo donde se apoya cada una.
    --------------------------------------------------------------------- */
 
-function animoDeJarrita() {
+function animoDeMascotas() {
   if (estado === "perdido") return "triste";
   if (estado === "ganado" || estado === "final") return "fiesta";
   if (reloj - ultimaExplosion < 0.7) return "contenta";
@@ -315,13 +317,349 @@ function animoDeJarrita() {
   return "tranquila";
 }
 
-function dibujarJarrita(g, x, y, animo, tiempo) {
-  const ancho = 34;
-  const alto = 40;
-  const salta = animo === "contenta" || animo === "fiesta";
-  const salto = salta ? -Math.abs(Math.sin(tiempo * 9)) * 8 : Math.sin(tiempo * 2.2) * 1.2;
+// Los ojos son iguales para las dos: cambian según el ánimo
+function pintarOjos(g, animo, separacion, y, tinta) {
+  g.strokeStyle = tinta;
+  g.lineWidth = 2.2;
+  for (const lado of [-1, 1]) {
+    const x = lado * separacion;
+    if (animo === "contenta" || animo === "fiesta") {
+      // Ojos cerrados de risa (^ ^)
+      g.beginPath();
+      g.arc(x, y + 2, 3.4, Math.PI * 1.1, Math.PI * 1.9);
+      g.stroke();
+    } else if (animo === "susto") {
+      // Ojos como platos
+      g.fillStyle = "#fff";
+      g.beginPath();
+      g.arc(x, y, 4.4, 0, CIRCULO);
+      g.fill();
+      g.stroke();
+      g.fillStyle = tinta;
+      g.beginPath();
+      g.arc(x, y, 1.6, 0, CIRCULO);
+      g.fill();
+    } else {
+      g.fillStyle = tinta;
+      g.beginPath();
+      g.ellipse(x, y, 2.7, 3.5, 0, 0, CIRCULO);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.beginPath();
+      g.arc(x + 0.9, y - 1.2, 1, 0, CIRCULO);
+      g.fill();
+      if (animo === "triste") {
+        // Cejas caídas
+        g.beginPath();
+        g.moveTo(x + 4.5 * lado, y - 5.5);
+        g.lineTo(x - 3 * lado, y - 8.5);
+        g.stroke();
+      }
+    }
+  }
+}
+
+function pintarColoretes(g, separacion, y) {
+  g.fillStyle = "rgba(255, 105, 140, 0.55)";
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.arc(lado * separacion, y, 2.8, 0, CIRCULO);
+    g.fill();
+  }
+}
+
+// Un brazo, una pata o una aleta: cuelga del hombro y gira hacia fuera.
+// giro: 0 = hacia abajo; cuanto más grande, más levantado.
+function pintarBrazo(g, lado, hombroX, hombroY, giro, ancho, largo, color, tinta) {
+  g.save();
+  g.translate(lado * hombroX, hombroY);
+  g.rotate(-lado * giro);
+  g.beginPath();
+  g.ellipse(0, largo * 0.8, ancho, largo, 0, 0, CIRCULO);
+  g.fillStyle = color;
+  g.fill();
+  g.lineWidth = 2;
+  g.strokeStyle = tinta;
+  g.stroke();
+  g.restore();
+}
+
+function giroDeBrazos(animo, tiempo) {
+  if (animo === "contenta" || animo === "fiesta") return 2.35 + Math.sin(tiempo * 18) * 0.25;
+  if (animo === "susto") return 1.25;
+  if (animo === "triste") return 0.12;
+  return 0.4;
+}
+
+/* --- Caña, el pingüino camarero --- */
+
+function pintarPinguino(g, animo, tiempo) {
+  const tinta = "#141a33";
+  const pluma = "#2f3a6b";
+  const blanco = "#fffdf5";
+  const naranja = "#ff9a1f";
+  const alegre = animo === "contenta" || animo === "fiesta";
+  g.scale(1.12, 1.12);
+
+  // Patas
+  g.lineWidth = 2;
+  g.strokeStyle = tinta;
+  g.fillStyle = naranja;
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(lado * 8, -2, 7, 3.6, 0, 0, CIRCULO);
+    g.fill();
+    g.stroke();
+  }
+
+  // Aletas (por detrás del cuerpo)
+  const giro = giroDeBrazos(animo, tiempo);
+  for (const lado of [-1, 1]) pintarBrazo(g, lado, 15, -31, giro, 4.6, 9.5, pluma, tinta);
+
+  // Cuerpo
+  g.beginPath();
+  g.ellipse(0, -25, 18, 25, 0, 0, CIRCULO);
+  g.fillStyle = pluma;
+  g.fill();
+  g.lineWidth = 2.5;
+  g.strokeStyle = tinta;
+  g.stroke();
+
+  // Barriga y cara blancas
+  g.fillStyle = blanco;
+  g.beginPath();
+  g.ellipse(0, -15, 12, 14, 0, 0, CIRCULO);
+  g.fill();
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.arc(lado * 6.5, -33, 7.5, 0, CIRCULO);
+    g.fill();
+  }
+
+  // Pajarita de camarero
+  g.fillStyle = "#ff4d6d";
+  g.lineWidth = 1.4;
+  g.strokeStyle = tinta;
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(0, -16.5);
+    g.lineTo(lado * 7.5, -20.5);
+    g.lineTo(lado * 7.5, -12.5);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.beginPath();
+  g.arc(0, -16.5, 2.3, 0, CIRCULO);
+  g.fill();
+  g.stroke();
+
+  pintarColoretes(g, 11, -29);
+  pintarOjos(g, animo, 6.5, -34.5, tinta);
+
+  // Pico: cerrado, o abierto si está contento o asustado
+  g.lineWidth = 1.4;
+  g.strokeStyle = tinta;
+  if (alegre || animo === "susto") {
+    // Parte de abajo del pico (con la boca abierta) y, encima, la de arriba
+    g.fillStyle = "#e07a00";
+    g.beginPath();
+    g.arc(0, -27.6, 4.2, 0, Math.PI);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#7a1f2b";
+    g.beginPath();
+    g.arc(0, -27.4, 2.4, 0, Math.PI);
+    g.closePath();
+    g.fill();
+    g.fillStyle = naranja;
+    g.beginPath();
+    g.moveTo(-5, -31.4);
+    g.lineTo(5, -31.4);
+    g.lineTo(0, -27.2);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  } else {
+    g.fillStyle = naranja;
+    g.beginPath();
+    g.moveTo(-4.8, -30.5);
+    g.lineTo(4.8, -30.5);
+    g.lineTo(0, -24.6);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    if (animo === "triste") {
+      // Pico torcido hacia abajo
+      g.beginPath();
+      g.moveTo(-3, -27.2);
+      g.quadraticCurveTo(0, -29, 3, -27.2);
+      g.stroke();
+    }
+  }
+}
+
+/* --- Tapa, la gata cocinera --- */
+
+function pintarGata(g, animo, tiempo) {
+  const tinta = "#5a2c0a";
+  const pelo = "#ffb347";
+  const crema = "#fff1d6";
+  const rosa = "#ff8fab";
+  const blanco = "#fffdf5";
+  const alegre = animo === "contenta" || animo === "fiesta";
+
+  // Cola, que se menea (más deprisa si está contenta)
+  const meneo = Math.sin(tiempo * (alegre ? 12 : 3)) * (alegre ? 5 : 2.5);
+  g.beginPath();
+  g.moveTo(9, -6);
+  g.bezierCurveTo(23, -3, 28 + meneo * 0.4, -16, 22 + meneo, -28);
+  g.lineWidth = 8.5;
+  g.strokeStyle = tinta;
+  g.stroke();
+  g.lineWidth = 4.5;
+  g.strokeStyle = pelo;
+  g.stroke();
+
+  // Patitas de delante (por detrás del cuerpo)
+  const giro = giroDeBrazos(animo, tiempo);
+  for (const lado of [-1, 1]) pintarBrazo(g, lado, 10.5, -20, giro, 3.8, 6.5, pelo, tinta);
+
+  // Cuerpo con delantal
+  g.strokeStyle = tinta;
+  g.lineWidth = 2.5;
+  g.fillStyle = pelo;
+  g.beginPath();
+  g.ellipse(0, -12, 13.5, 12, 0, 0, CIRCULO);
+  g.fill();
+  g.stroke();
+  g.fillStyle = blanco;
+  g.beginPath();
+  g.ellipse(0, -9.5, 8.5, 8.5, 0, 0, CIRCULO);
+  g.fill();
+
+  // Pies
+  g.lineWidth = 2;
+  g.fillStyle = pelo;
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(lado * 7, -1.5, 5.5, 3, 0, 0, CIRCULO);
+    g.fill();
+    g.stroke();
+  }
+
+  // Orejas (por detrás de la cabeza)
+  g.lineWidth = 2.5;
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(lado * 18, -38);
+    g.lineTo(lado * 17.5, -56);
+    g.lineTo(lado * 5, -48);
+    g.closePath();
+    g.fillStyle = pelo;
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(lado * 15.5, -43);
+    g.lineTo(lado * 15.5, -51.5);
+    g.lineTo(lado * 9.5, -47.5);
+    g.closePath();
+    g.fillStyle = rosa;
+    g.fill();
+  }
+
+  // Cabeza
+  g.beginPath();
+  g.ellipse(0, -35, 19, 15.5, 0, 0, CIRCULO);
+  g.fillStyle = pelo;
+  g.fill();
+  g.stroke();
+
+  // Gorro de cocinera: primero el contorno de las tres pompas, luego el relleno
+  const gorro = [[-7, -58, 6], [0, -60.5, 7], [7, -58, 6]];
+  g.lineWidth = 4.5;
+  for (const [gx, gy, gr] of gorro) {
+    g.beginPath();
+    g.arc(gx, gy, gr, 0, CIRCULO);
+    g.stroke();
+  }
+  g.fillStyle = blanco;
+  for (const [gx, gy, gr] of gorro) {
+    g.beginPath();
+    g.arc(gx, gy, gr, 0, CIRCULO);
+    g.fill();
+  }
+  g.lineWidth = 2;
+  g.fillRect(-10, -54.5, 20, 6.5);
+  g.strokeRect(-10, -54.5, 20, 6.5);
+
+  // Bigotes
+  g.lineWidth = 1.2;
+  for (const lado of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(lado * 12.5, -31.5);
+    g.lineTo(lado * 23.5, -33.5);
+    g.moveTo(lado * 12.5, -29);
+    g.lineTo(lado * 23.5, -28);
+    g.stroke();
+  }
+
+  // Hocico
+  g.fillStyle = crema;
+  g.beginPath();
+  g.ellipse(0, -30, 8.5, 6, 0, 0, CIRCULO);
+  g.fill();
+
+  pintarColoretes(g, 13.5, -32);
+  pintarOjos(g, animo, 8, -38, tinta);
+
+  // Boca
+  g.strokeStyle = tinta;
+  g.lineWidth = 1.6;
+  if (alegre) {
+    g.fillStyle = tinta;
+    g.beginPath();
+    g.arc(0, -30.5, 4.6, 0, Math.PI);
+    g.closePath();
+    g.fill();
+    g.fillStyle = rosa;
+    g.beginPath();
+    g.arc(0, -27.6, 2.1, 0, CIRCULO);
+    g.fill();
+  } else if (animo === "susto") {
+    g.fillStyle = tinta;
+    g.beginPath();
+    g.ellipse(0, -28.3, 2.4, 3, 0, 0, CIRCULO);
+    g.fill();
+  } else if (animo === "triste") {
+    g.beginPath();
+    g.arc(0, -25.6, 3.6, Math.PI * 1.2, Math.PI * 1.8);
+    g.stroke();
+  } else {
+    // Boquita de gato (una "w")
+    for (const lado of [-1, 1]) {
+      g.beginPath();
+      g.arc(lado * 2.4, -30.6, 2.4, 0, Math.PI);
+      g.stroke();
+    }
+  }
+
+  // Nariz
+  g.fillStyle = rosa;
+  g.beginPath();
+  g.moveTo(-2.3, -34);
+  g.lineTo(2.3, -34);
+  g.lineTo(0, -31.4);
+  g.closePath();
+  g.fill();
+}
+
+// cual: "pinguino" o "gata"
+function dibujarMascota(g, cual, x, y, animo, tiempo) {
+  const alegre = animo === "contenta" || animo === "fiesta";
+  const salto = alegre ? -Math.abs(Math.sin(tiempo * 9)) * 8 : Math.sin(tiempo * 2.2) * 1.2;
   const tiembla = animo === "susto" ? Math.sin(tiempo * 50) * 1.2 : 0;
-  const tinta = "#4a2c00";
 
   // Sombra en el suelo
   g.fillStyle = "rgba(0, 0, 0, 0.3)";
@@ -333,116 +671,8 @@ function dibujarJarrita(g, x, y, animo, tiempo) {
   g.translate(x + tiembla, y + salto);
   g.lineJoin = "round";
   g.lineCap = "round";
-
-  // Asa
-  g.beginPath();
-  g.arc(ancho / 2, -alto * 0.48, 10, -Math.PI / 2, Math.PI / 2);
-  g.lineWidth = 9;
-  g.strokeStyle = tinta;
-  g.stroke();
-  g.lineWidth = 4.5;
-  g.strokeStyle = "#ffe9a8";
-  g.stroke();
-
-  // Vaso con cerveza
-  const r = 6;
-  g.beginPath();
-  g.moveTo(-ancho / 2, -alto);
-  g.lineTo(ancho / 2, -alto);
-  g.lineTo(ancho / 2, -r);
-  g.quadraticCurveTo(ancho / 2, 0, ancho / 2 - r, 0);
-  g.lineTo(-ancho / 2 + r, 0);
-  g.quadraticCurveTo(-ancho / 2, 0, -ancho / 2, -r);
-  g.closePath();
-  const cerveza = g.createLinearGradient(-ancho / 2, 0, ancho / 2, 0);
-  cerveza.addColorStop(0, "#ffd95a");
-  cerveza.addColorStop(0.5, "#ffb300");
-  cerveza.addColorStop(1, "#f08a17");
-  g.fillStyle = cerveza;
-  g.fill();
-  g.lineWidth = 2.5;
-  g.strokeStyle = tinta;
-  g.stroke();
-  g.fillStyle = "rgba(255, 255, 255, 0.4)";
-  g.fillRect(-ancho / 2 + 4, -alto + 13, 3.5, alto - 21);
-
-  // Espuma: primero el contorno de todas las pompas, luego el relleno
-  const espuma = [[-14, -alto, 8], [-5, -alto - 4, 9], [6, -alto - 3, 9], [15, -alto, 7.5]];
-  g.lineWidth = 5;
-  g.strokeStyle = tinta;
-  for (const [ex, ey, er] of espuma) {
-    g.beginPath();
-    g.arc(ex, ey, er, 0, CIRCULO);
-    g.stroke();
-  }
-  g.fillStyle = "#fffdf5";
-  for (const [ex, ey, er] of espuma) {
-    g.beginPath();
-    g.arc(ex, ey, er, 0, CIRCULO);
-    g.fill();
-  }
-  g.fillRect(-ancho / 2 + 1.5, -alto - 1, ancho - 3, 7);
-
-  // Cara
-  const ojosY = -alto * 0.5;
-  const bocaY = -alto * 0.27;
-  g.fillStyle = "rgba(255, 105, 140, 0.55)";
-  g.beginPath();
-  g.arc(-11, bocaY - 2, 3.2, 0, CIRCULO);
-  g.arc(11, bocaY - 2, 3.2, 0, CIRCULO);
-  g.fill();
-
-  g.strokeStyle = tinta;
-  g.fillStyle = tinta;
-  g.lineWidth = 2.2;
-  if (salta) {
-    // Ojos cerrados de risa (^ ^) y boca abierta
-    for (const ox of [-7, 7]) {
-      g.beginPath();
-      g.arc(ox, ojosY + 2, 3.4, Math.PI * 1.1, Math.PI * 1.9);
-      g.stroke();
-    }
-    g.beginPath();
-    g.arc(0, bocaY - 1, 5.5, 0, Math.PI);
-    g.closePath();
-    g.fill();
-    g.fillStyle = "#ff7a9c";
-    g.beginPath();
-    g.arc(0, bocaY + 2.5, 2.6, 0, CIRCULO);
-    g.fill();
-  } else if (animo === "susto") {
-    // Ojos como platos y boca en "o"
-    for (const ox of [-7, 7]) {
-      g.fillStyle = "#fff";
-      g.beginPath();
-      g.arc(ox, ojosY, 4.2, 0, CIRCULO);
-      g.fill();
-      g.stroke();
-      g.fillStyle = tinta;
-      g.beginPath();
-      g.arc(ox, ojosY, 1.6, 0, CIRCULO);
-      g.fill();
-    }
-    g.beginPath();
-    g.ellipse(0, bocaY + 1, 2.6, 3.4, 0, 0, CIRCULO);
-    g.fill();
-  } else {
-    for (const ox of [-7, 7]) {
-      g.fillStyle = tinta;
-      g.beginPath();
-      g.ellipse(ox, ojosY, 2.6, 3.4, 0, 0, CIRCULO);
-      g.fill();
-      g.fillStyle = "#fff";
-      g.beginPath();
-      g.arc(ox + 0.9, ojosY - 1.2, 1, 0, CIRCULO);
-      g.fill();
-    }
-    g.beginPath();
-    if (animo === "triste") g.arc(0, bocaY + 5, 5, Math.PI * 1.2, Math.PI * 1.8); // boca hacia abajo
-    else g.arc(0, bocaY - 2, 5, Math.PI * 0.15, Math.PI * 0.85);                  // sonrisa
-    g.stroke();
-  }
-
+  if (cual === "pinguino") pintarPinguino(g, animo, tiempo);
+  else pintarGata(g, animo, tiempo);
   g.restore();
 }
 
@@ -485,10 +715,13 @@ function dibujar() {
   dibujarFlecha();
   if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
   if (siguiente) {
-    textoArcade(TEXTOS.siguiente, 58, CANON_Y - 14, 9, "#7df9ff", "center");
-    dibujarBurbuja(58, CANON_Y + 14, siguiente, RADIO * 0.72);
+    textoArcade(TEXTOS.siguiente, 42, CANON_Y - 14, 9, "#7df9ff", "center");
+    dibujarBurbuja(42, CANON_Y + 14, siguiente, RADIO * 0.72);
   }
-  dibujarJarrita(ctx, 292, ALTO - 8, animoDeJarrita(), reloj);
+  // Las mascotas, una a cada lado del barril (la gata salta un pelín a destiempo)
+  const animo = animoDeMascotas();
+  dibujarMascota(ctx, "pinguino", 104, ALTO - 8, animo, reloj);
+  dibujarMascota(ctx, "gata", 256, ALTO - 8, animo, reloj + 0.17);
   dibujarBotonSonido();
 
   if (disparo) dibujarBurbuja(disparo.x, disparo.y, disparo.color);

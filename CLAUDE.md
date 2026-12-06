@@ -38,12 +38,14 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - Publicación gratuita con GitHub Pages.
 
 ## Cómo está montado
-- El juego se llama «Bar Burbuja» (tema: bar, comida y cervezas; estilo
-  recreativa). La mascota es Jarrita, una jarra de cerveza con cara.
+- El juego se llama «Puzzle Birra» (guiño al juego que ella jugaba, sin
+  usar la palabra «Bobble», que es la marca). Tema: bar, comida y cervezas;
+  estilo recreativa. Hay dos mascotas, una a cada lado del barril: Caña
+  (pingüino camarero) y Tapa (gata cocinera). Son propias: nada de dragones.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
-  barril, Jarrita) y `sonido.js` (efectos de sonido, fabricados al momento,
-  sin archivos).
+  barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
+  momento, sin archivos).
 - Archivos que Carlos puede ajustar a mano: `niveles.js` (los 10 niveles) y
   `textos.js` (todas las frases del juego, incluido el título).
 - App instalable: `manifest.webmanifest` (nombre e icono de la app),

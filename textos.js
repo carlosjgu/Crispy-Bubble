@@ -13,7 +13,7 @@
 
 const TEXTOS = {
   // ---- Pantalla de inicio ----
-  titulo: "Bar Burbuja",
+  titulo: "Puzzle Birra",
   subtitulo: "El juego de Cristina",
   inicioNuevo: "{total} rondas te esperan",
   inicioContinuar: "Vas por el nivel {nivel} de {total}",
