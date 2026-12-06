@@ -220,9 +220,10 @@ function dibujarGuia() {
     if (x < RADIO) { x = 2 * RADIO - x; vx = -vx; }
     else if (x > ANCHO - RADIO) { x = 2 * (ANCHO - RADIO) - x; vx = -vx; }
     if (y - RADIO <= yTecho() || tocaAlguna(x, y)) break;
-    if (n % 4 === 0 && n * paso > RADIO + 8) {
+    // Los puntos empiezan pasada la flecha y se van haciendo más pequeños
+    if (n % 4 === 0 && n * paso > RADIO + 30) {
       ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, CIRCULO);
+      ctx.arc(x, y, 3.2 - 1.2 * (n * paso / LARGO_GUIA), 0, CIRCULO);
       ctx.fill();
     }
   }

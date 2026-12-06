@@ -13,11 +13,11 @@
 // hasta ocupar la pantalla, así el juego se ve igual en cualquier móvil.
 const ANCHO = 360;
 const ALTO = 640;
-const COLUMNAS = 8;                        // burbujas por fila (las filas impares tienen una menos)
+const COLUMNAS = 9;                        // burbujas por fila (las filas impares tienen una menos)
 const RADIO = ANCHO / (COLUMNAS * 2);      // tamaño de cada burbuja
 const ALTO_FILA = RADIO * Math.sqrt(3);    // separación entre filas (encajadas como un panal)
 const ARRIBA = 48;                         // alto del marcador de arriba
-const FILAS_MAX = 12;                      // si una burbuja llega a esta fila, se pierde
+const FILAS_MAX = 13;                      // si una burbuja llega a esta fila, se pierde
 const Y_LIMITE = ARRIBA + (FILAS_MAX - 1) * ALTO_FILA + 2 * RADIO + 3;
 const CANON_X = ANCHO / 2;
 const CANON_Y = 592;
@@ -26,7 +26,9 @@ const CANON_Y = 592;
 const VELOCIDAD = 900;                     // rapidez de la burbuja disparada
 const ANGULO_MAX = 80 * Math.PI / 180;     // cuánto se puede inclinar el cañón a cada lado
 const MARGEN_CHOQUE = 0.88;                // <1 deja colar la burbuja por huecos estrechos
-const LARGO_GUIA = 360;                    // longitud de la línea de puntos para apuntar
+const LARGO_GUIA = 130;                    // longitud de la línea de puntos para apuntar
+                                           // (corta a propósito: marca la dirección, no el destino;
+                                           //  más alto = guía más larga = más fácil)
 
 // ---------- Colores (la letra es la que se usa en niveles.js) ----------
 const COLORES = {

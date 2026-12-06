@@ -50,6 +50,12 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   de un solo color, sin dibujos dentro (así las prefiere Carlos). Hay dos
   mascotas, una a cada lado del barril: Caña (pingüino camarero) y Tapa
   (gata cocinera). Son propias: nada de dragones.
+- Ajustes pedidos por Carlos tras probarlo en el móvil (6-dic-2026): tablero
+  de 9 burbujas de ancho (con 8 le parecían gordas); guía de apuntado corta
+  a propósito (flecha y tres puntos: marca la dirección, no el destino; se
+  regula con `LARGO_GUIA` en `juego.js`); y cada nivel con una silueta
+  distinta (columnas, farolillos, serpiente, rosquilla, copa, panal, jarra,
+  corazón), no bloques macizos a los que solo se añaden colores.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
@@ -68,6 +74,8 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - Calibrar dificultad: `node herramientas/probar-niveles.js 80` hace que un
   jugador automático juegue 80 partidas de cada nivel y da el % ganado.
   Es una referencia aproximada, no sustituye a probarlo una persona.
+  Curva buscada con ese jugador: niveles 1-4 cerca del 100 %, luego bajando
+  poco a poco hasta alrededor del 35 % en el nivel 10.
 - `herramientas/` no forma parte del juego.
 
 ## Archivos que pone Carlos

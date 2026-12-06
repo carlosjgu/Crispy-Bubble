@@ -20,7 +20,11 @@ const path = require("path");
 const RAIZ = path.resolve(__dirname, "..");
 const PARTIDAS = parseInt(process.argv[2], 10) || 40;
 const SOLO_NIVEL = parseInt(process.argv[3], 10) || 0;
-const ERROR_PUNTERIA = 1.5; // grados de error al apuntar (0 = puntería perfecta)
+// Grados de error al apuntar (0 = puntería perfecta). Se puede cambiar al
+// vuelo con un quinto dato: "node herramientas/probar-niveles.js 40 0 -1 1.5"
+// (0 = todos los niveles, -1 = sin cambiar el techo, 1.5 = error de puntería).
+// Va en 2.5 porque la guía de apuntado es corta y cuesta afinar los tiros largos.
+const ERROR_PUNTERIA = parseFloat(process.argv[5]) || 2.5;
 
 // ---- Un navegador de mentira, lo justo para que juego.js arranque ----
 function crearJuego() {
