@@ -3,7 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Burbujas</title>
+  <title>Bar Burbuja</title>
+
+  <!-- Para que se pueda instalar como app en el móvil -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#3a1468">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bar Burbuja">
+
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -11,24 +22,25 @@
     <!-- Aquí se dibuja el juego -->
     <canvas id="lienzo"></canvas>
 
-    <!-- Pantalla de inicio -->
+    <!-- Pantalla de inicio (los textos se ponen desde textos.js) -->
     <div id="inicio" class="pantalla">
-      <h1 id="titulo">BURBUJAS</h1>
+      <h1 id="titulo"></h1>
+      <p id="subtitulo"></p>
       <p id="inicio-texto"></p>
-      <button id="inicio-boton" type="button">Jugar</button>
-      <button id="inicio-regalo" class="discreto oculto" type="button">Ver mi regalo</button>
+      <button id="inicio-boton" type="button"></button>
+      <button id="inicio-regalo" class="discreto oculto" type="button"></button>
     </div>
 
     <!-- Pantalla final: mensaje de audio y, al terminar, el vale -->
     <div id="final" class="pantalla oculto">
-      <h2>¡Lo has conseguido!</h2>
+      <h2 id="final-titulo"></h2>
       <p id="final-texto"></p>
       <button id="final-escuchar" type="button"></button>
       <div id="final-vale" class="oculto">
         <img id="vale-imagen" src="regalo/vale.png" alt="Tu vale">
-        <a id="vale-descargar" class="boton" href="regalo/vale.png" download="vale.png">Descargar vale</a>
+        <a id="vale-descargar" class="boton" href="regalo/vale.png" download="vale.png"></a>
       </div>
-      <button id="final-volver" class="discreto" type="button">Volver al inicio</button>
+      <button id="final-volver" class="discreto" type="button"></button>
       <audio id="mensaje" src="regalo/audio.m4a" preload="none"></audio>
     </div>
 
@@ -40,7 +52,10 @@
     </div>
   </div>
 
+  <script src="textos.js"></script>
   <script src="niveles.js"></script>
+  <script src="sonido.js"></script>
+  <script src="dibujo.js"></script>
   <script src="juego.js"></script>
 </body>
 </html>

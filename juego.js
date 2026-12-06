@@ -3,7 +3,9 @@
 /* =====================================================================
    MOTOR DEL JUEGO DE BURBUJAS
    Aquí están las reglas: apuntar, disparar, rebotar, explotar y caer.
-   Los niveles NO están aquí: están en niveles.js.
+   Lo demás vive en otros archivos:
+     niveles.js -> los niveles        textos.js -> las frases en pantalla
+     dibujo.js  -> el aspecto         sonido.js -> los efectos de sonido
    ===================================================================== */
 
 // ---------- Medidas del tablero ----------
@@ -74,6 +76,31 @@ let estado = "inicio";   // "inicio", "jugando", "ganado", "perdido" o "final"
 let toquesTitulo = 0;    // toques seguidos en el título (atajo oculto)
 let ultimoToqueTitulo = 0;
 let efectos = [];        // burbujas que están explotando o cayendo (solo adorno)
+let ultimaExplosion = -10; // cuándo explotó el último grupo (para que la mascota lo celebre)
+
+/* =====================================================================
+   TEXTOS (las frases están en textos.js)
+   ===================================================================== */
+
+// Devuelve una frase de textos.js rellenando los huecos {nivel}, {total}...
+function frase(clave, datos) {
+  let resultado = TEXTOS[clave] || "";
+  for (const nombre in datos || {}) {
+    resultado = resultado.split("{" + nombre + "}").join(datos[nombre]);
+  }
+  return resultado;
+}
+
+// Coloca en la página las frases que no cambian durante la partida
+function ponerTextos() {
+  document.title = TEXTOS.titulo;
+  titulo.textContent = TEXTOS.titulo;
+  document.getElementById("subtitulo").textContent = TEXTOS.subtitulo;
+  inicioRegalo.textContent = TEXTOS.verRegalo;
+  document.getElementById("final-titulo").textContent = TEXTOS.finalTitulo;
+  document.getElementById("vale-descargar").textContent = TEXTOS.descargar;
+  finalVolver.textContent = TEXTOS.volver;
+}
 
 /* =====================================================================
    LA REJILLA (el panal donde se colocan las burbujas)
@@ -176,15 +203,16 @@ function mostrarInicio() {
   cargarNivel(todoCompletado ? 0 : guardado); // se ve de fondo
   estado = "inicio";
 
+  const datos = { nivel: guardado + 1, total: NIVELES.length };
   if (todoCompletado) {
-    inicioTexto.textContent = "¡Has completado los " + NIVELES.length + " niveles!";
-    inicioBoton.textContent = "Jugar otra vez";
+    inicioTexto.textContent = frase("inicioCompletado", datos);
+    inicioBoton.textContent = TEXTOS.jugarOtraVez;
   } else if (guardado > 0) {
-    inicioTexto.textContent = "Vas por el nivel " + (guardado + 1) + " de " + NIVELES.length;
-    inicioBoton.textContent = "Continuar";
+    inicioTexto.textContent = frase("inicioContinuar", datos);
+    inicioBoton.textContent = TEXTOS.continuar;
   } else {
-    inicioTexto.textContent = NIVELES.length + " niveles";
-    inicioBoton.textContent = "Jugar";
+    inicioTexto.textContent = frase("inicioNuevo", datos);
+    inicioBoton.textContent = TEXTOS.jugar;
   }
   inicioRegalo.classList.toggle("oculto", !regaloDesbloqueado());
   aviso.classList.add("oculto");
@@ -195,6 +223,8 @@ function mostrarInicio() {
 inicioRegalo.addEventListener("click", mostrarFinal);
 
 inicioBoton.addEventListener("click", () => {
+  prepararSonido();
+  sonar("boton");
   let nivel = leerProgreso();
   if (nivel >= NIVELES.length) {
     nivel = 0; // ya lo había completado todo: vuelve a empezar
@@ -213,6 +243,8 @@ function mostrarAviso(titulo, texto, boton, accion) {
 }
 
 avisoBoton.addEventListener("click", () => {
+  prepararSonido();
+  sonar("boton");
   if (alPulsarAviso) alPulsarAviso();
 });
 
@@ -234,8 +266,8 @@ function mostrarFinal() {
   dedo = null;
   disparo = null;
   pararMensaje();
-  finalTexto.textContent = "Has completado todos los niveles. Tienes un mensaje esperándote.";
-  finalEscuchar.textContent = "▶ Escuchar mensaje";
+  finalTexto.textContent = TEXTOS.finalTexto;
+  finalEscuchar.textContent = TEXTOS.escuchar;
   finalEscuchar.disabled = false;
   finalVale.classList.add("oculto");
   inicio.classList.add("oculto");
@@ -245,17 +277,15 @@ function mostrarFinal() {
 
 function mostrarVale(audioFallido) {
   if (estado !== "final") return;
-  finalTexto.textContent = audioFallido === true
-    ? "No se ha podido reproducir el mensaje, pero aquí tienes tu vale:"
-    : "Y esto es para ti:";
-  finalEscuchar.textContent = "▶ Escuchar otra vez";
+  finalTexto.textContent = audioFallido === true ? TEXTOS.valeSinAudio : TEXTOS.valeTexto;
+  finalEscuchar.textContent = TEXTOS.escucharOtraVez;
   finalEscuchar.disabled = false;
   finalVale.classList.remove("oculto");
 }
 
 finalEscuchar.addEventListener("click", () => {
   finalEscuchar.disabled = true;
-  finalEscuchar.textContent = "Sonando…";
+  finalEscuchar.textContent = TEXTOS.sonando;
   pararMensaje();
   // Si el audio no puede sonar (archivo que falta, móvil que lo bloquea),
   // no se la deja atascada: se enseña el vale igualmente.
@@ -349,15 +379,24 @@ function disparar() {
   };
   actual = siguiente;
   siguiente = colorAlAzar();
+  sonar("disparo");
 }
 
 // Con el dedo: tocar y arrastrar para apuntar, soltar para disparar.
 // Con el ratón: mover para apuntar, clic para disparar.
 lienzo.addEventListener("pointerdown", (evento) => {
-  // Un toque en el marcador de arriba no dispara: cuenta para el atajo oculto
+  prepararSonido();
   const marco = lienzo.getBoundingClientRect();
-  if ((evento.clientY - marco.top) * ALTO / marco.height < ARRIBA) {
+  const x = (evento.clientX - marco.left) * ANCHO / marco.width;
+  const y = (evento.clientY - marco.top) * ALTO / marco.height;
+  // Un toque en el marcador de arriba no dispara: cuenta para el atajo oculto
+  if (y < ARRIBA) {
     toqueEnTitulo();
+    return;
+  }
+  // Botón del altavoz, abajo a la derecha
+  if (x > ANCHO - 48 && y > ALTO - 46) {
+    alternarSonido();
     return;
   }
   if (dedo !== null) return; // ya hay un dedo apuntando: se ignoran los demás
@@ -415,9 +454,11 @@ function moverDisparo(dt) {
     if (disparo.x < RADIO) {
       disparo.x = 2 * RADIO - disparo.x;
       disparo.vx = -disparo.vx;
+      sonar("rebote");
     } else if (disparo.x > ANCHO - RADIO) {
       disparo.x = 2 * (ANCHO - RADIO) - disparo.x;
       disparo.vx = -disparo.vx;
+      sonar("rebote");
     }
 
     // Se pega al tocar el techo o a otra burbuja
@@ -496,6 +537,7 @@ function soltarColgantes() {
     }
   }
 
+  let caidas = 0;
   for (let f = 0; f <= FILAS_MAX; f++) {
     for (let c = 0; c < columnasDeFila(f); c++) {
       if (!rejilla[f][c] || sujetas.has(f + "," + c)) continue;
@@ -505,8 +547,10 @@ function soltarColgantes() {
         vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 160,
       });
       rejilla[f][c] = null;
+      caidas++;
     }
   }
+  return caidas;
 }
 
 // Cada cuántos disparos baja el techo en este nivel (0 = no baja nunca)
@@ -544,7 +588,12 @@ function resolver(f, c) {
       efectos.push({ tipo: "explota", x: p.x, y: p.y, color: rejilla[gf][gc], t: -i * 0.03 });
       rejilla[gf][gc] = null;
     });
-    soltarColgantes();
+    const caidas = soltarColgantes();
+    ultimaExplosion = reloj;
+    sonar("explotar", grupo.length);
+    if (caidas > 0) sonar("caer");
+  } else {
+    sonar("pegar");
   }
 
   const quedan = coloresEnTablero();
@@ -560,6 +609,7 @@ function resolver(f, c) {
     if (disparosHechos >= cada) {
       disparosHechos = 0;
       techo++;
+      sonar("techo");
     }
   }
 
@@ -585,16 +635,18 @@ function terminar(resultado) {
     if (eraElUltimo) desbloquearRegalo();
   }
 
+  sonar(resultado === "ganado" ? "ganar" : "perder");
+
   // Pequeña espera para que se vea la última explosión antes del cartel
   setTimeout(() => {
     if (estado !== resultado || nivelActual !== nivel) return;
+    const datos = { nivel: nivel + 1, siguiente: nivel + 2, total: total };
     if (resultado === "perdido") {
-      mostrarAviso("¡Oh, no!", "Las burbujas han cruzado la línea.",
-        "Reintentar", () => cargarNivel(nivel));
+      mostrarAviso(frase("perdidoTitulo", datos), frase("perdidoTexto", datos),
+        TEXTOS.perdidoBoton, () => cargarNivel(nivel));
     } else if (!eraElUltimo) {
-      mostrarAviso("¡Nivel " + (nivel + 1) + " superado!",
-        "Ahora, el nivel " + (nivel + 2) + " de " + total + ".",
-        "Siguiente nivel", () => cargarNivel(nivel + 1));
+      mostrarAviso(frase("superadoTitulo", datos), frase("superadoTexto", datos),
+        TEXTOS.superadoBoton, () => cargarNivel(nivel + 1));
     } else {
       mostrarFinal(); // último nivel superado: el regalo
     }
@@ -628,168 +680,6 @@ function actualizar(dt) {
 }
 
 /* =====================================================================
-   DIBUJO
-   ===================================================================== */
-
-function dibujarBurbuja(x, y, letra, radio = RADIO, opacidad = 1) {
-  const color = COLORES[letra];
-  ctx.save();
-  ctx.globalAlpha = opacidad;
-  const degradado = ctx.createRadialGradient(
-    x - radio * 0.35, y - radio * 0.35, radio * 0.1, x, y, radio);
-  degradado.addColorStop(0, color.claro);
-  degradado.addColorStop(0.55, color.base);
-  degradado.addColorStop(1, color.oscuro);
-  ctx.fillStyle = degradado;
-  ctx.beginPath();
-  ctx.arc(x, y, radio - 1, 0, Math.PI * 2);
-  ctx.fill();
-  // Brillo
-  ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-  ctx.beginPath();
-  ctx.ellipse(x - radio * 0.35, y - radio * 0.42, radio * 0.24, radio * 0.13, -0.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function dibujarFondo() {
-  const fondo = ctx.createLinearGradient(0, 0, 0, ALTO);
-  fondo.addColorStop(0, "#241a5e");
-  fondo.addColorStop(1, "#0f1233");
-  ctx.fillStyle = fondo;
-  ctx.fillRect(0, 0, ANCHO, ALTO);
-
-  // Marcador de arriba
-  ctx.fillStyle = "#120d38";
-  ctx.fillRect(0, 0, ANCHO, ARRIBA);
-  ctx.fillStyle = "#fff";
-  ctx.textBaseline = "middle";
-  ctx.font = "bold 20px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("BURBUJAS", ANCHO / 2, ARRIBA / 2);
-  ctx.font = "bold 14px system-ui, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#ffd54f";
-  ctx.fillText("Nivel " + (nivelActual + 1), 12, ARRIBA / 2);
-
-  // Cuenta atrás del techo
-  const faltan = disparosQueFaltan();
-  if (faltan !== null) {
-    ctx.font = "bold 12px system-ui, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillStyle = faltan <= 2 ? "#ff8a80" : "rgba(255, 255, 255, 0.8)";
-    ctx.fillText("Techo baja en " + faltan, ANCHO - 12, ARRIBA / 2);
-  }
-
-  // Techo (un bloque que crece hacia abajo cuando baja)
-  const bajoTecho = ARRIBA + techoVisual * ALTO_FILA;
-  ctx.fillStyle = "#3a3170";
-  ctx.fillRect(0, ARRIBA, ANCHO, bajoTecho - ARRIBA);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
-  for (let y = ARRIBA + ALTO_FILA; y < bajoTecho - 1; y += ALTO_FILA) {
-    ctx.fillRect(0, y - 2, ANCHO, 2);
-  }
-  ctx.fillStyle = "#8f84d8";
-  ctx.fillRect(0, bajoTecho - 3, ANCHO, 3);
-
-  // Línea límite: si una burbuja la cruza, se pierde
-  ctx.strokeStyle = "rgba(255, 110, 110, 0.75)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 6]);
-  ctx.beginPath();
-  ctx.moveTo(0, Y_LIMITE);
-  ctx.lineTo(ANCHO, Y_LIMITE);
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
-
-// Línea de puntos que enseña por dónde irá la burbuja (con rebote)
-function dibujarGuia() {
-  let x = CANON_X;
-  let y = CANON_Y;
-  let vx = Math.sin(angulo);
-  const vy = -Math.cos(angulo);
-  const paso = 6;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-  for (let n = 1; n * paso <= LARGO_GUIA; n++) {
-    x += vx * paso;
-    y += vy * paso;
-    if (x < RADIO) { x = 2 * RADIO - x; vx = -vx; }
-    else if (x > ANCHO - RADIO) { x = 2 * (ANCHO - RADIO) - x; vx = -vx; }
-    if (y - RADIO <= yTecho() || tocaAlguna(x, y)) break;
-    if (n % 4 === 0 && n * paso > RADIO + 8) {
-      ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-function dibujarCanon() {
-  // Base
-  ctx.fillStyle = "#3a3170";
-  ctx.beginPath();
-  ctx.arc(CANON_X, CANON_Y + 6, RADIO + 14, Math.PI, 0);
-  ctx.lineTo(CANON_X + RADIO + 14, ALTO);
-  ctx.lineTo(CANON_X - RADIO - 14, ALTO);
-  ctx.closePath();
-  ctx.fill();
-
-  // Flecha que gira con la puntería
-  ctx.save();
-  ctx.translate(CANON_X, CANON_Y);
-  ctx.rotate(angulo);
-  ctx.fillStyle = "#ffd54f";
-  ctx.beginPath();
-  ctx.moveTo(0, -RADIO - 26);
-  ctx.lineTo(9, -RADIO - 8);
-  ctx.lineTo(-9, -RADIO - 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  // Burbuja cargada y la siguiente
-  if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
-  if (siguiente) {
-    dibujarBurbuja(62, CANON_Y + 14, siguiente, RADIO * 0.72);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-    ctx.font = "12px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("Siguiente", 62, CANON_Y - 12);
-  }
-}
-
-function dibujar() {
-  ctx.setTransform(lienzo.width / ANCHO, 0, 0, lienzo.height / ALTO, 0, 0);
-  dibujarFondo();
-
-  // Las burbujas del tablero (con el temblor de aviso y el deslizamiento del techo)
-  const tiembla = temblor();
-  const desliza = (techoVisual - techo) * ALTO_FILA;
-  for (let f = 0; f <= FILAS_MAX; f++) {
-    for (let c = 0; c < columnasDeFila(f); c++) {
-      if (!rejilla[f][c]) continue;
-      const p = centro(f, c);
-      dibujarBurbuja(p.x + tiembla, p.y + desliza, rejilla[f][c]);
-    }
-  }
-
-  for (const e of efectos) {
-    if (e.tipo === "explota") {
-      const avance = Math.max(0, e.t) / 0.22;
-      dibujarBurbuja(e.x, e.y, e.color, RADIO * (1 + 0.5 * avance), 1 - avance);
-    } else {
-      dibujarBurbuja(e.x, e.y, e.color);
-    }
-  }
-
-  if (estado === "jugando" && !disparo) dibujarGuia();
-  dibujarCanon();
-  if (disparo) dibujarBurbuja(disparo.x, disparo.y, disparo.color);
-}
-
-/* =====================================================================
    ARRANQUE
    ===================================================================== */
 
@@ -799,6 +689,9 @@ function ajustarTamano() {
   const densidad = window.devicePixelRatio || 1;
   lienzo.width = Math.max(1, Math.round(marco.width * densidad));
   lienzo.height = Math.max(1, Math.round(marco.height * densidad));
+  // Las burbujas y el fondo se vuelven a preparar para el nuevo tamaño
+  crearSprites();
+  crearFondo();
 }
 
 let instanteAnterior = 0;
@@ -812,6 +705,13 @@ function bucle(ahora) {
 
 window.addEventListener("resize", ajustarTamano);
 ajustarTamano();
+ponerTextos();
+
+// Para que se pueda instalar como app y abrir sin conexión (ver sw.js).
+// Solo funciona en una dirección web, no abriendo el archivo con doble clic.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* sin esto el juego funciona igual */ });
+}
 
 // Ayuda para ajustar niveles: abrir la página con ?nivel=7 al final de la
 // dirección salta directo al nivel 7, sin tocar el progreso guardado.

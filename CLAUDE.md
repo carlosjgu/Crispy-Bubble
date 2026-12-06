@@ -38,8 +38,19 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
 - Publicación gratuita con GitHub Pages.
 
 ## Cómo está montado
-- `index.html` (página), `estilo.css` (aspecto), `juego.js` (reglas) y
-  `niveles.js` (los 10 niveles; es el archivo que Carlos ajusta a mano).
+- El juego se llama «Bar Burbuja» (tema: bar, comida y cervezas; estilo
+  recreativa). La mascota es Jarrita, una jarra de cerveza con cara.
+- `index.html` (página), `estilo.css` (aspecto de carteles y botones),
+  `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
+  barril, Jarrita) y `sonido.js` (efectos de sonido, fabricados al momento,
+  sin archivos).
+- Archivos que Carlos puede ajustar a mano: `niveles.js` (los 10 niveles) y
+  `textos.js` (todas las frases del juego, incluido el título).
+- App instalable: `manifest.webmanifest` (nombre e icono de la app),
+  `iconos/` y `sw.js` (copia para abrir sin conexión; el audio del regalo
+  no se guarda en esa copia). Si se añade un archivo nuevo al juego, hay
+  que apuntarlo en la lista de `sw.js`. Si cambia el título, cambiarlo
+  también en `manifest.webmanifest` y en `index.html`.
 - Probar en el ordenador: doble clic en `index.html`, o
   `node herramientas/servidor.js` y abrir http://localhost:8123.
 - Saltar a un nivel suelto para probarlo: añadir `?nivel=7` a la dirección

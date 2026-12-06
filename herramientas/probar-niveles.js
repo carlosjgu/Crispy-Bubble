@@ -25,16 +25,18 @@ const ERROR_PUNTERIA = 1.5; // grados de error al apuntar (0 = puntería perfect
 // ---- Un navegador de mentira, lo justo para que juego.js arranque ----
 function crearJuego() {
   const nada = () => {};
+  // Un "pincel" de mentira que acepta cualquier orden de dibujo sin hacer nada
+  const pincel = new Proxy(function () {}, { get: () => pincel, apply: () => pincel, set: () => true });
   const elemento = () => ({
     addEventListener: nada,
     setPointerCapture: nada,
     classList: { add: nada, remove: nada, toggle: nada, contains: () => false },
-    getContext: () => new Proxy({}, { get: () => nada }),
+    getContext: () => pincel,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 640 }),
     textContent: "",
   });
   const mundo = {
-    document: { getElementById: elemento },
+    document: { getElementById: elemento, createElement: elemento },
     window: { addEventListener: nada, devicePixelRatio: 1 },
     localStorage: { getItem: () => null, setItem: nada },
     location: { search: "" },
@@ -44,7 +46,7 @@ function crearJuego() {
     console,
   };
   vm.createContext(mundo);
-  for (const archivo of ["niveles.js", "juego.js"]) {
+  for (const archivo of ["textos.js", "niveles.js", "sonido.js", "dibujo.js", "juego.js"]) {
     vm.runInContext(fs.readFileSync(path.join(RAIZ, archivo), "utf8"), mundo, { filename: archivo });
   }
   vm.runInContext(JUGADOR_AUTOMATICO, mundo, { filename: "jugador-automatico" });
