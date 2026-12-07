@@ -66,8 +66,9 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   la pantalla: va dentro de un marco de madera con otra textura (un poste a
   cada lado, la viga del marcador arriba y un listón abajo). El ancho de
   los postes es `LADO` en `juego.js`: cuanto más anchos, más pequeñas las
-  burbujas. Lo que sobra de pantalla fuera del juego también es madera
-  (`estilo.css`).
+  burbujas. Al estrecharlas hubo que dar una fila más de margen
+  (`FILAS_MAX = 14`) para que los últimos niveles no se endurecieran. Lo
+  que sobra de pantalla fuera del juego también es madera (`estilo.css`).
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al

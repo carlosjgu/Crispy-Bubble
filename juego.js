@@ -18,7 +18,9 @@ const LADO = 16;                           // ancho del marco de madera a cada l
 const RADIO = (ANCHO - 2 * LADO) / (COLUMNAS * 2); // tamaño de cada burbuja
 const ALTO_FILA = RADIO * Math.sqrt(3);    // separación entre filas (encajadas como un panal)
 const ARRIBA = 58;                         // alto del marcador de arriba (la viga del marco)
-const FILAS_MAX = 13;                      // si una burbuja llega a esta fila, se pierde
+const FILAS_MAX = 14;                      // si una burbuja llega a esta fila, se pierde
+                                           // (14 y no 13: al estrechar las burbujas para el marco
+                                           //  hizo falta una fila más de margen para no endurecerlo)
 const Y_LIMITE = ARRIBA + (FILAS_MAX - 1) * ALTO_FILA + 2 * RADIO + 3;
 const CANON_X = ANCHO / 2;
 const CANON_Y = 592;
