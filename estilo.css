@@ -17,12 +17,13 @@ html, body {
 }
 
 /* En móviles alargados sobra un poco de pantalla arriba y abajo: se
-   rellena con los mismos colores que el marcador y el suelo del juego. */
+   rellena con el color de la madera del marco del juego (el mismo con el
+   que acaban la viga de arriba y el listón de abajo). */
 body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(#3a1468 0%, #3a1468 50%, #0d1030 50%, #0d1030 100%);
+  background: #3b2110;
 }
 
 /* En pantallas más anchas que el juego (algunos móviles, tabletas y el

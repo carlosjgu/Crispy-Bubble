@@ -10,7 +10,7 @@
    conexión, por tanto, el audio no suena (el vale sí se ve).
    ===================================================================== */
 
-const COPIA = "juego-burbujas-v4";
+const COPIA = "juego-burbujas-v5";
 
 const ARCHIVOS = [
   ".",

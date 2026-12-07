@@ -223,8 +223,7 @@ function crearFondo() {
   g.fillStyle = esquinas;
   g.fillRect(0, 0, ANCHO, ALTO);
 
-  // Suelo, por debajo de la línea límite. Acaba siempre en el mismo color
-  // (el que rellena la pantalla por debajo en los móviles alargados).
+  // Suelo, por debajo de la línea límite: igual de oscuro en todos los niveles
   const suelo = g.createLinearGradient(0, Y_LIMITE, 0, ALTO);
   suelo.addColorStop(0, "rgba(13, 16, 48, 0.55)");
   suelo.addColorStop(1, "#0d1030");
@@ -245,12 +244,88 @@ function crearFondo() {
   }
   g.stroke();
 
-  // Marcador de arriba
-  const marcador = g.createLinearGradient(0, 0, 0, ARRIBA);
-  marcador.addColorStop(0, "#3a1468");
-  marcador.addColorStop(1, "#1b0b3d");
-  g.fillStyle = marcador;
+  pintarMarco(g);
+}
+
+// Un clavo dorado
+function pintarClavo(g, x, y) {
+  g.fillStyle = "#2e1705";
+  g.beginPath();
+  g.arc(x, y, 2.4, 0, CIRCULO);
+  g.fill();
+  g.fillStyle = "#e8bd62";
+  g.beginPath();
+  g.arc(x, y, 1.6, 0, CIRCULO);
+  g.fill();
+  g.fillStyle = "rgba(255, 255, 255, 0.8)";
+  g.beginPath();
+  g.arc(x - 0.5, y - 0.5, 0.5, 0, CIRCULO);
+  g.fill();
+}
+
+// El marco del tablero: un poste de madera a cada lado y una viga arriba,
+// que hace de marcador. Tiene otra textura que la pared para que el tablero
+// quede enmarcado y no ocupe toda la pantalla. Es igual en todos los niveles.
+function pintarMarco(g) {
+  // Los dos postes: más claros por el centro, para que parezcan redondeados
+  for (const x of [0, ANCHO - LADO]) {
+    const madera = g.createLinearGradient(x, 0, x + LADO, 0);
+    madera.addColorStop(0, "#3b2110");
+    madera.addColorStop(0.45, "#8f562b");
+    madera.addColorStop(1, "#472711");
+    g.fillStyle = madera;
+    g.fillRect(x, 0, LADO, ALTO);
+
+    // Vetas a lo largo
+    g.fillStyle = "rgba(46, 23, 5, 0.28)";
+    g.fillRect(x + LADO * 0.28, 0, 1, ALTO);
+    g.fillRect(x + LADO * 0.7, 0, 1, ALTO);
+
+    // Juntas entre tramo y tramo, cada una con su clavo
+    for (let y = ARRIBA + 40; y < ALTO; y += 78) {
+      g.fillStyle = "rgba(46, 23, 5, 0.65)";
+      g.fillRect(x, y, LADO, 2);
+      g.fillStyle = "rgba(255, 255, 255, 0.14)";
+      g.fillRect(x, y + 2, LADO, 1);
+      pintarClavo(g, x + LADO / 2, y + 11);
+    }
+  }
+
+  // Filo dorado entre el marco y el tablero
+  g.fillStyle = "#2e1705";
+  g.fillRect(LADO - 3.5, ARRIBA, 3.5, ALTO - ARRIBA);
+  g.fillRect(ANCHO - LADO, ARRIBA, 3.5, ALTO - ARRIBA);
+  g.fillStyle = "#d9a15c";
+  g.fillRect(LADO - 2.5, ARRIBA, 1.5, ALTO - ARRIBA);
+  g.fillRect(ANCHO - LADO + 1, ARRIBA, 1.5, ALTO - ARRIBA);
+
+  // La viga de arriba, donde va el marcador
+  const viga = g.createLinearGradient(0, 0, 0, ARRIBA);
+  viga.addColorStop(0, "#3b2110");
+  viga.addColorStop(0.42, "#8f562b");
+  viga.addColorStop(1, "#472711");
+  g.fillStyle = viga;
   g.fillRect(0, 0, ANCHO, ARRIBA);
+  g.fillStyle = "rgba(46, 23, 5, 0.25)";
+  for (const y of [0.2, 0.52, 0.8]) g.fillRect(0, ARRIBA * y, ANCHO, 1);
+  // Borde de abajo de la viga sobre los postes, y un clavo en cada esquina
+  g.fillStyle = "#2e1705";
+  g.fillRect(0, ARRIBA - 2, LADO, 2);
+  g.fillRect(ANCHO - LADO, ARRIBA - 2, LADO, 2);
+  for (const x of [LADO / 2, ANCHO - LADO / 2]) {
+    pintarClavo(g, x, 9);
+    pintarClavo(g, x, ARRIBA - 11);
+  }
+
+  // El listón de abajo, que cierra el marco. Acaba en el mismo color que
+  // rellena la pantalla por debajo en los móviles alargados.
+  const liston = g.createLinearGradient(0, ALTO - 10, 0, ALTO);
+  liston.addColorStop(0, "#8f562b");
+  liston.addColorStop(1, "#3b2110");
+  g.fillStyle = liston;
+  g.fillRect(0, ALTO - 10, ANCHO, 10);
+  g.fillStyle = "#2e1705";
+  g.fillRect(0, ALTO - 11.5, ANCHO, 1.5);
 }
 
 function dibujarPompas() {
@@ -258,7 +333,8 @@ function dibujarPompas() {
   ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
   for (const pompa of POMPAS) {
     const y = ALTO + 6 - ((reloj * pompa.velocidad + pompa.fase) % recorrido);
-    const x = pompa.x + Math.sin(reloj * 0.8 + pompa.fase) * 4;
+    // Siempre por dentro del tablero, sin pisar el marco
+    const x = LADO + 6 + pompa.x % (ANCHO - 2 * LADO - 12) + Math.sin(reloj * 0.8 + pompa.fase) * 4;
     ctx.beginPath();
     ctx.arc(x, y, pompa.radio, 0, CIRCULO);
     ctx.fill();
@@ -281,23 +357,24 @@ function textoArcade(texto, x, y, tamano, color, alineado) {
 // El techo es la barra del bar: un tablón de madera que va bajando
 function dibujarTecho() {
   const abajo = ARRIBA + techoVisual * ALTO_FILA;
+  const ancho = ANCHO - 2 * LADO;   // solo entre los dos postes del marco
   if (abajo > ARRIBA) {
     ctx.fillStyle = "#7a4a21";
-    ctx.fillRect(0, ARRIBA, ANCHO, abajo - ARRIBA);
+    ctx.fillRect(LADO, ARRIBA, ancho, abajo - ARRIBA);
     ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
     for (let y = ARRIBA + ALTO_FILA; y < abajo - 1; y += ALTO_FILA) {
-      ctx.fillRect(0, y - 2, ANCHO, 2);
+      ctx.fillRect(LADO, y - 2, ancho, 2);
     }
     ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
-    for (let x = 30; x < ANCHO; x += 75) {
+    for (let x = LADO + 22; x < ANCHO - LADO; x += 75) {
       ctx.fillRect(x, ARRIBA, 2, abajo - ARRIBA);
     }
   }
   // Canto de la barra
   ctx.fillStyle = "#d9a15c";
-  ctx.fillRect(0, abajo - 5, ANCHO, 3);
+  ctx.fillRect(LADO, abajo - 5, ancho, 3);
   ctx.fillStyle = "#4e2c0e";
-  ctx.fillRect(0, abajo - 2, ANCHO, 2);
+  ctx.fillRect(LADO, abajo - 2, ancho, 2);
 }
 
 // Línea límite: si una burbuja la cruza, se pierde
@@ -306,22 +383,24 @@ function dibujarLimite() {
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   ctx.beginPath();
-  ctx.moveTo(0, Y_LIMITE);
-  ctx.lineTo(ANCHO, Y_LIMITE);
+  ctx.moveTo(LADO, Y_LIMITE);
+  ctx.lineTo(ANCHO - LADO, Y_LIMITE);
   ctx.stroke();
   ctx.setLineDash([]);
 }
 
 function dibujarMarcador() {
-  textoArcade(TEXTOS.titulo.toUpperCase(), ANCHO / 2, ARRIBA / 2 + 1, 18, "#ffe14d", "center");
+  const medio = ARRIBA / 2;
+  const borde = LADO + 4;   // los números van pasados los clavos de las esquinas
+  textoArcade(TEXTOS.titulo.toUpperCase(), ANCHO / 2, medio + 1, 18, "#ffe14d", "center");
 
-  textoArcade(TEXTOS.marcadorNivel, 10, 13, 9, "#7df9ff", "left");
-  textoArcade((nivelActual + 1) + "/" + NIVELES.length, 10, 32, 16, "#ffffff", "left");
+  textoArcade(TEXTOS.marcadorNivel, borde, medio - 11, 9, "#7df9ff", "left");
+  textoArcade((nivelActual + 1) + "/" + NIVELES.length, borde, medio + 8, 16, "#ffffff", "left");
 
   const faltan = disparosQueFaltan();
   if (faltan !== null) {
-    textoArcade(TEXTOS.marcadorTecho, ANCHO - 10, 13, 9, "#7df9ff", "right");
-    textoArcade(String(faltan), ANCHO - 10, 32, 16, faltan <= 2 ? "#ff6b6b" : "#ffffff", "right");
+    textoArcade(TEXTOS.marcadorTecho, ANCHO - borde, medio - 11, 9, "#7df9ff", "right");
+    textoArcade(String(faltan), ANCHO - borde, medio + 8, 16, faltan <= 2 ? "#ff6b6b" : "#ffffff", "right");
   }
 }
 
@@ -340,8 +419,8 @@ function dibujarGuia() {
   for (let n = 1; n * paso <= LARGO_GUIA; n++) {
     x += vx * paso;
     y += vy * paso;
-    if (x < RADIO) { x = 2 * RADIO - x; vx = -vx; }
-    else if (x > ANCHO - RADIO) { x = 2 * (ANCHO - RADIO) - x; vx = -vx; }
+    if (x < LADO + RADIO) { x = 2 * (LADO + RADIO) - x; vx = -vx; }
+    else if (x > ANCHO - LADO - RADIO) { x = 2 * (ANCHO - LADO - RADIO) - x; vx = -vx; }
     if (y - RADIO <= yTecho() || tocaAlguna(x, y)) break;
     // Los puntos empiezan pasada la flecha y se van haciendo más pequeños
     if (n % 4 === 0 && n * paso > RADIO + 30) {
@@ -538,8 +617,8 @@ function dibujarMecanismo() {
 }
 
 function dibujarBotonSonido() {
-  const x = ANCHO - 24;
-  const y = ALTO - 22;
+  const x = ANCHO - LADO - 22;
+  const y = ALTO - 30;
   ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
   ctx.beginPath();
   ctx.arc(x, y, 15, 0, CIRCULO);
@@ -968,13 +1047,13 @@ function dibujar() {
   dibujarMecanismo();
   if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
   if (siguiente) {
-    textoArcade(TEXTOS.siguiente, 42, CANON_Y - 14, 9, "#7df9ff", "center");
-    dibujarBurbuja(42, CANON_Y + 14, siguiente, RADIO * 0.72);
+    textoArcade(TEXTOS.siguiente, LADO + 36, CANON_Y - 14, 9, "#7df9ff", "center");
+    dibujarBurbuja(LADO + 36, CANON_Y + 14, siguiente, RADIO * 0.72);
   }
   // Las mascotas, una a cada lado del barril (la gata salta un pelín a destiempo)
   const animo = animoDeMascotas();
-  dibujarMascota(ctx, "pinguino", 104, ALTO - 8, animo, reloj);
-  dibujarMascota(ctx, "gata", 256, ALTO - 8, animo, reloj + 0.17);
+  dibujarMascota(ctx, "pinguino", 104, ALTO - 15, animo, reloj);
+  dibujarMascota(ctx, "gata", 256, ALTO - 15, animo, reloj + 0.17);
   dibujarBotonSonido();
 
   if (disparo) dibujarBurbuja(disparo.x, disparo.y, disparo.color);

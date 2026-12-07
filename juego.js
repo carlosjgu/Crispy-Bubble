@@ -14,9 +14,10 @@
 const ANCHO = 360;
 const ALTO = 640;
 const COLUMNAS = 9;                        // burbujas por fila (las filas impares tienen una menos)
-const RADIO = ANCHO / (COLUMNAS * 2);      // tamaño de cada burbuja
+const LADO = 16;                           // ancho del marco de madera a cada lado del tablero
+const RADIO = (ANCHO - 2 * LADO) / (COLUMNAS * 2); // tamaño de cada burbuja
 const ALTO_FILA = RADIO * Math.sqrt(3);    // separación entre filas (encajadas como un panal)
-const ARRIBA = 48;                         // alto del marcador de arriba
+const ARRIBA = 58;                         // alto del marcador de arriba (la viga del marco)
 const FILAS_MAX = 13;                      // si una burbuja llega a esta fila, se pierde
 const Y_LIMITE = ARRIBA + (FILAS_MAX - 1) * ALTO_FILA + 2 * RADIO + 3;
 const CANON_X = ANCHO / 2;
@@ -119,7 +120,7 @@ function yTecho() {
 // Punto de la pantalla donde va el centro de la casilla (fila f, columna c)
 function centro(f, c) {
   return {
-    x: RADIO + c * 2 * RADIO + (f % 2 === 0 ? 0 : RADIO),
+    x: LADO + RADIO + c * 2 * RADIO + (f % 2 === 0 ? 0 : RADIO),
     y: yTecho() + RADIO + f * ALTO_FILA,
   };
 }
@@ -397,7 +398,7 @@ lienzo.addEventListener("pointerdown", (evento) => {
     return;
   }
   // Botón del altavoz, abajo a la derecha
-  if (x > ANCHO - 48 && y > ALTO - 46) {
+  if (x > ANCHO - LADO - 46 && y > ALTO - 54) {
     alternarSonido();
     return;
   }
@@ -434,7 +435,7 @@ function tocaAlguna(x, y) {
     const dy = yPrimeraFila + f * ALTO_FILA - y;
     if (dy > 2 * RADIO || dy < -2 * RADIO) continue; // fila demasiado lejos: ni se mira
     const fila = rejilla[f];
-    const xPrimera = RADIO + (f % 2 === 0 ? 0 : RADIO);
+    const xPrimera = LADO + RADIO + (f % 2 === 0 ? 0 : RADIO);
     for (let c = 0; c < fila.length; c++) {
       if (!fila[c]) continue;
       const dx = xPrimera + c * 2 * RADIO - x;
@@ -452,13 +453,13 @@ function moverDisparo(dt) {
     disparo.x += disparo.vx * t;
     disparo.y += disparo.vy * t;
 
-    // Rebote en las paredes
-    if (disparo.x < RADIO) {
-      disparo.x = 2 * RADIO - disparo.x;
+    // Rebote en las paredes (los dos postes del marco)
+    if (disparo.x < LADO + RADIO) {
+      disparo.x = 2 * (LADO + RADIO) - disparo.x;
       disparo.vx = -disparo.vx;
       sonar("rebote");
-    } else if (disparo.x > ANCHO - RADIO) {
-      disparo.x = 2 * (ANCHO - RADIO) - disparo.x;
+    } else if (disparo.x > ANCHO - LADO - RADIO) {
+      disparo.x = 2 * (ANCHO - LADO - RADIO) - disparo.x;
       disparo.vx = -disparo.vx;
       sonar("rebote");
     }
