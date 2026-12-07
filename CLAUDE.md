@@ -63,12 +63,15 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   gastarlas; las que salen después sí son solo de colores que quedan); cada
   nivel tiene su fondo (color y azulejos distintos, lista `FONDOS` en
   `dibujo.js`), suave y con algo de profundidad; y el tablero no ocupa toda
-  la pantalla: va dentro de un marco de madera con otra textura (un poste a
-  cada lado, la viga del marcador arriba y un listón abajo). El ancho de
-  los postes es `LADO` en `juego.js`: cuanto más anchos, más pequeñas las
-  burbujas. Al estrecharlas hubo que dar una fila más de margen
-  (`FILAS_MAX = 14`) para que los últimos niveles no se endurecieran. Lo
-  que sobra de pantalla fuera del juego también es madera (`estilo.css`).
+  la pantalla: va dentro de un marco con otra textura (un poste a cada
+  lado, la viga del marcador arriba y un listón abajo). El marco también
+  cambia en cada nivel, de material y de color (madera, piedra, ladrillo,
+  metal, azulejo: lista `MARCOS` en `dibujo.js`). El ancho de los postes es
+  `LADO` en `juego.js`: cuanto más anchos, más pequeñas las burbujas. Al
+  estrecharlas hubo que dar una fila más de margen (`FILAS_MAX = 14`) para
+  que los últimos niveles no se endurecieran. Lo que sobra de pantalla
+  fuera del juego se rellena con el color del marco de ese nivel
+  (`estilo.css`).
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al

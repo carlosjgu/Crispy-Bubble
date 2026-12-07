@@ -36,6 +36,24 @@ const FONDOS = [
   { arriba: "#781a4a", medio: "#4a1240", abajo: "#200a2c", dibujo: "corazones" },  // 10: frambuesa
 ];
 
+// Y un marco para cada nivel (los postes de los lados, la viga de arriba y
+// el listón de abajo): de qué está hecho y sus dos colores, el oscuro de los
+// bordes y el claro del centro. Materiales disponibles: "madera", "piedra",
+// "ladrillo", "metal" y "azulejo".
+const MARCOS = [
+  { material: "madera",   oscuro: "#3b2110", claro: "#8f562b" },   // 1: caoba
+  { material: "piedra",   oscuro: "#2a303d", claro: "#6c778a" },   // 2: piedra gris
+  { material: "ladrillo", oscuro: "#4a1b13", claro: "#a5452e" },   // 3: ladrillo rojo
+  { material: "metal",    oscuro: "#1d293b", claro: "#6a82a3" },   // 4: acero azulado
+  { material: "madera",   oscuro: "#45300f", claro: "#a87a31" },   // 5: madera color miel
+  { material: "azulejo",  oscuro: "#0e3a33", claro: "#2e8c78" },   // 6: azulejo verde
+  { material: "metal",    oscuro: "#48230f", claro: "#c06f37" },   // 7: cobre
+  { material: "piedra",   oscuro: "#3d3020", claro: "#9a8156" },   // 8: piedra arenisca
+  { material: "ladrillo", oscuro: "#3f1d16", claro: "#9a5240" },   // 9: terracota
+  { material: "azulejo",  oscuro: "#2b1250", claro: "#7648b8" },   // 10: azulejo morado
+];
+let colorTecho = "#7a4a21";   // el tablón que baja es del material del marco
+
 // Pompitas que suben por el fondo, como en un vaso de cerveza
 const POMPAS = [];
 for (let i = 0; i < 18; i++) {
@@ -244,16 +262,35 @@ function crearFondo() {
   }
   g.stroke();
 
-  pintarMarco(g);
+  const marco = MARCOS[nivelActual % MARCOS.length];
+  pintarMarco(g, marco);
+  colorTecho = mezcla(marco.oscuro, marco.claro, 0.75);
+
+  // Lo que sobra de pantalla fuera del juego se rellena con el color del
+  // marco de este nivel (estilo.css lo recoge con el nombre --marco)
+  if (document.body && document.body.style) {
+    document.body.style.setProperty("--marco", marco.oscuro);
+  }
 }
 
-// Un clavo dorado
-function pintarClavo(g, x, y) {
-  g.fillStyle = "#2e1705";
+// Mezcla dos colores "#rrggbb": con cuanto = 0 sale el primero y con 1 el
+// segundo. opacidad: 1 = macizo, 0 = transparente del todo.
+function mezcla(a, b, cuanto, opacidad = 1) {
+  const canal = (i) => {
+    const desde = parseInt(a.slice(i, i + 2), 16);
+    const hasta = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(desde + (hasta - desde) * cuanto);
+  };
+  return "rgba(" + canal(1) + ", " + canal(3) + ", " + canal(5) + ", " + opacidad + ")";
+}
+
+// Un clavo (dorado) o un remache (del color que se le pase)
+function pintarClavo(g, x, y, color = "#e8bd62") {
+  g.fillStyle = "rgba(0, 0, 0, 0.7)";
   g.beginPath();
   g.arc(x, y, 2.4, 0, CIRCULO);
   g.fill();
-  g.fillStyle = "#e8bd62";
+  g.fillStyle = color;
   g.beginPath();
   g.arc(x, y, 1.6, 0, CIRCULO);
   g.fill();
@@ -263,32 +300,115 @@ function pintarClavo(g, x, y) {
   g.fill();
 }
 
-// El marco del tablero: un poste de madera a cada lado y una viga arriba,
-// que hace de marcador. Tiene otra textura que la pared para que el tablero
-// quede enmarcado y no ocupe toda la pantalla. Es igual en todos los niveles.
-function pintarMarco(g) {
+// Una pared de bloques (piedras, ladrillos o azulejos) dentro de un rectángulo.
+// alterna: cada fila va desplazada medio bloque, como los ladrillos.
+// brillo: cada bloque lleva un reflejo en la esquina, como un azulejo.
+function pintarBloques(g, x0, y0, ancho, alto, anchoBloque, altoBloque, alterna, brillo) {
+  g.save();
+  g.beginPath();
+  g.rect(x0, y0, ancho, alto);
+  g.clip();
+  for (let fila = 0; fila * altoBloque < alto; fila++) {
+    const y = y0 + fila * altoBloque;
+    const desfase = alterna && fila % 2 ? -anchoBloque / 2 : 0;
+    for (let n = 0; desfase + n * anchoBloque < ancho; n++) {
+      const x = x0 + desfase + n * anchoBloque;
+      // Cada bloque, un pelín más claro o más oscuro que sus vecinos
+      const tono = ((fila * 7 + n * 13) % 5 - 2) * 0.035;
+      g.fillStyle = tono > 0 ? "rgba(255, 255, 255, " + tono + ")" : "rgba(0, 0, 0, " + (-tono) + ")";
+      g.fillRect(x, y, anchoBloque, altoBloque);
+      // La junta: sombra por abajo y a la derecha, luz por arriba y a la izquierda
+      g.fillStyle = "rgba(0, 0, 0, 0.4)";
+      g.fillRect(x, y + altoBloque - 1.2, anchoBloque, 1.2);
+      g.fillRect(x + anchoBloque - 1.2, y, 1.2, altoBloque);
+      g.fillStyle = "rgba(255, 255, 255, 0.16)";
+      g.fillRect(x, y, anchoBloque, 1);
+      g.fillRect(x, y, 1, altoBloque);
+      if (brillo) {
+        g.fillStyle = "rgba(255, 255, 255, 0.2)";
+        g.beginPath();
+        g.moveTo(x + 2.5, y + 2.5);
+        g.lineTo(x + anchoBloque * 0.55, y + 2.5);
+        g.lineTo(x + 2.5, y + altoBloque * 0.55);
+        g.closePath();
+        g.fill();
+      }
+    }
+  }
+  g.restore();
+}
+
+// Los detalles de cada material sobre un trozo del marco.
+// depie: true para los postes (alargados hacia abajo), false para la viga.
+function pintarMaterial(g, marco, x, y, ancho, alto, depie) {
+  const material = marco.material;
+  if (material === "piedra") {
+    if (depie) pintarBloques(g, x, y, ancho, alto, ancho, 30, false, false);
+    else pintarBloques(g, x, y, ancho, alto, 46, alto / 2, true, false);
+  } else if (material === "ladrillo") {
+    if (depie) pintarBloques(g, x, y, ancho, alto, ancho, 9, true, false);
+    else pintarBloques(g, x, y, ancho, alto, 26, alto / 5, true, false);
+  } else if (material === "azulejo") {
+    if (depie) pintarBloques(g, x, y, ancho, alto, ancho, ancho, false, true);
+    else pintarBloques(g, x, y, ancho, alto, 20, alto / 3, false, true);
+  } else if (material === "metal") {
+    // Plancha lisa con un reflejo y una fila de remaches
+    const remache = mezcla(marco.claro, "#ffffff", 0.45);
+    g.fillStyle = "rgba(255, 255, 255, 0.2)";
+    if (depie) {
+      g.fillRect(x + ancho * 0.3, y, 1.5, alto);
+      for (let yy = y + 20; yy < y + alto; yy += 40) pintarClavo(g, x + ancho / 2, yy, remache);
+      g.fillStyle = "rgba(0, 0, 0, 0.45)";
+      for (let yy = y + 120; yy < y + alto; yy += 160) g.fillRect(x, yy, ancho, 1.5);
+    } else {
+      g.fillRect(x, y + alto * 0.28, ancho, 1.5);
+      for (let xx = x + 20; xx < x + ancho; xx += 40) {
+        pintarClavo(g, xx, y + 7, remache);
+        pintarClavo(g, xx, y + alto - 8, remache);
+      }
+    }
+  } else {
+    // "madera": vetas a lo largo, juntas y clavos dorados
+    g.fillStyle = "rgba(0, 0, 0, 0.22)";
+    if (depie) {
+      g.fillRect(x + ancho * 0.28, y, 1, alto);
+      g.fillRect(x + ancho * 0.7, y, 1, alto);
+      for (let yy = y + 40; yy < y + alto; yy += 78) {
+        g.fillStyle = "rgba(0, 0, 0, 0.5)";
+        g.fillRect(x, yy, ancho, 2);
+        g.fillStyle = "rgba(255, 255, 255, 0.14)";
+        g.fillRect(x, yy + 2, ancho, 1);
+        pintarClavo(g, x + ancho / 2, yy + 11);
+      }
+    } else {
+      for (const parte of [0.2, 0.52, 0.8]) g.fillRect(x, y + alto * parte, ancho, 1);
+      for (const xx of [x + LADO / 2, x + ancho - LADO / 2]) {
+        pintarClavo(g, xx, y + 9);
+        pintarClavo(g, xx, y + alto - 11);
+      }
+    }
+  }
+}
+
+// El marco del tablero: un poste a cada lado, una viga arriba (que hace de
+// marcador) y un listón abajo. Tiene otra textura que la pared, para que el
+// tablero quede enmarcado y no ocupe toda la pantalla, y cambia de material
+// y de color en cada nivel (lista MARCOS, al principio de este archivo).
+function pintarMarco(g, marco) {
+  const oscuro = marco.oscuro;
+  const claro = marco.claro;
+  const medio = mezcla(oscuro, claro, 0.25);
+  const tinta = "rgba(0, 0, 0, 0.6)";
+
   // Los dos postes: más claros por el centro, para que parezcan redondeados
   for (const x of [0, ANCHO - LADO]) {
-    const madera = g.createLinearGradient(x, 0, x + LADO, 0);
-    madera.addColorStop(0, "#3b2110");
-    madera.addColorStop(0.45, "#8f562b");
-    madera.addColorStop(1, "#472711");
-    g.fillStyle = madera;
+    const sombreado = g.createLinearGradient(x, 0, x + LADO, 0);
+    sombreado.addColorStop(0, oscuro);
+    sombreado.addColorStop(0.45, claro);
+    sombreado.addColorStop(1, medio);
+    g.fillStyle = sombreado;
     g.fillRect(x, 0, LADO, ALTO);
-
-    // Vetas a lo largo
-    g.fillStyle = "rgba(46, 23, 5, 0.28)";
-    g.fillRect(x + LADO * 0.28, 0, 1, ALTO);
-    g.fillRect(x + LADO * 0.7, 0, 1, ALTO);
-
-    // Juntas entre tramo y tramo, cada una con su clavo
-    for (let y = ARRIBA + 40; y < ALTO; y += 78) {
-      g.fillStyle = "rgba(46, 23, 5, 0.65)";
-      g.fillRect(x, y, LADO, 2);
-      g.fillStyle = "rgba(255, 255, 255, 0.14)";
-      g.fillRect(x, y + 2, LADO, 1);
-      pintarClavo(g, x + LADO / 2, y + 11);
-    }
+    pintarMaterial(g, marco, x, ARRIBA, LADO, ALTO - ARRIBA, true);
   }
 
   // Filo dorado entre el marco y el tablero
@@ -301,31 +421,32 @@ function pintarMarco(g) {
 
   // La viga de arriba, donde va el marcador
   const viga = g.createLinearGradient(0, 0, 0, ARRIBA);
-  viga.addColorStop(0, "#3b2110");
-  viga.addColorStop(0.42, "#8f562b");
-  viga.addColorStop(1, "#472711");
+  viga.addColorStop(0, oscuro);
+  viga.addColorStop(0.42, claro);
+  viga.addColorStop(1, medio);
   g.fillStyle = viga;
   g.fillRect(0, 0, ANCHO, ARRIBA);
-  g.fillStyle = "rgba(46, 23, 5, 0.25)";
-  for (const y of [0.2, 0.52, 0.8]) g.fillRect(0, ARRIBA * y, ANCHO, 1);
-  // Borde de abajo de la viga sobre los postes, y un clavo en cada esquina
-  g.fillStyle = "#2e1705";
+  pintarMaterial(g, marco, 0, 0, ANCHO, ARRIBA, false);
+  g.fillStyle = tinta;
   g.fillRect(0, ARRIBA - 2, LADO, 2);
   g.fillRect(ANCHO - LADO, ARRIBA - 2, LADO, 2);
-  for (const x of [LADO / 2, ANCHO - LADO / 2]) {
-    pintarClavo(g, x, 9);
-    pintarClavo(g, x, ARRIBA - 11);
-  }
 
-  // El listón de abajo, que cierra el marco. Acaba en el mismo color que
-  // rellena la pantalla por debajo en los móviles alargados.
+  // El listón de abajo, que cierra el marco
   const liston = g.createLinearGradient(0, ALTO - 10, 0, ALTO);
-  liston.addColorStop(0, "#8f562b");
-  liston.addColorStop(1, "#3b2110");
+  liston.addColorStop(0, claro);
+  liston.addColorStop(1, oscuro);
   g.fillStyle = liston;
   g.fillRect(0, ALTO - 10, ANCHO, 10);
-  g.fillStyle = "#2e1705";
+  g.fillStyle = tinta;
   g.fillRect(0, ALTO - 11.5, ANCHO, 1.5);
+
+  // El borde de arriba del todo acaba siempre en el color "oscuro": es el
+  // que rellena la pantalla por encima y por debajo en los móviles alargados
+  const borde = g.createLinearGradient(0, 0, 0, 5);
+  borde.addColorStop(0, oscuro);
+  borde.addColorStop(1, mezcla(oscuro, oscuro, 0, 0));
+  g.fillStyle = borde;
+  g.fillRect(0, 0, ANCHO, 5);
 }
 
 function dibujarPompas() {
@@ -354,12 +475,12 @@ function textoArcade(texto, x, y, tamano, color, alineado) {
   ctx.fillText(texto, x, y);
 }
 
-// El techo es la barra del bar: un tablón de madera que va bajando
+// El techo es un tablón que va bajando, del mismo material que el marco
 function dibujarTecho() {
   const abajo = ARRIBA + techoVisual * ALTO_FILA;
   const ancho = ANCHO - 2 * LADO;   // solo entre los dos postes del marco
   if (abajo > ARRIBA) {
-    ctx.fillStyle = "#7a4a21";
+    ctx.fillStyle = colorTecho;
     ctx.fillRect(LADO, ARRIBA, ancho, abajo - ARRIBA);
     ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
     for (let y = ARRIBA + ALTO_FILA; y < abajo - 1; y += ALTO_FILA) {
