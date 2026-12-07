@@ -15,6 +15,26 @@ const CIRCULO = Math.PI * 2;
 // así el juego va fluido también en móviles modestos.
 let sprites = {};
 let fondoFijo = null;
+let nivelDelFondo = -1;   // para qué nivel está pintado el fondo ahora mismo
+let chapaGrande = null;   // las dos ruedas del mecanismo de disparo
+let chapaChica = null;
+
+// Un fondo para cada nivel: tres colores de pared (de arriba abajo) y el
+// dibujo de los azulejos. Si hubiera más niveles que fondos, se repiten.
+// Dibujos disponibles: "rombos", "cuadros", "baldosas", "rayas", "lunares",
+// "ladrillos" y "corazones".
+const FONDOS = [
+  { arriba: "#2d1a70", medio: "#171b4d", abajo: "#0d1030", dibujo: "rombos" },     // 1: morado
+  { arriba: "#0f566c", medio: "#0c3450", abajo: "#081c33", dibujo: "cuadros" },    // 2: azul petróleo
+  { arriba: "#145a3d", medio: "#0c3a33", abajo: "#072024", dibujo: "rayas" },      // 3: verde botella
+  { arriba: "#661a3c", medio: "#411233", abajo: "#1f0a26", dibujo: "lunares" },    // 4: granate
+  { arriba: "#24388a", medio: "#162458", abajo: "#0b1230", dibujo: "baldosas" },   // 5: azul
+  { arriba: "#583320", medio: "#392020", abajo: "#1c1018", dibujo: "ladrillos" },  // 6: taberna
+  { arriba: "#4a1a78", medio: "#2c1454", abajo: "#140a30", dibujo: "cuadros" },    // 7: uva
+  { arriba: "#0f5a58", medio: "#0b3844", abajo: "#071e2c", dibujo: "rombos" },     // 8: verde azulado
+  { arriba: "#3c4466", medio: "#252a48", abajo: "#12142a", dibujo: "baldosas" },   // 9: pizarra
+  { arriba: "#781a4a", medio: "#4a1240", abajo: "#200a2c", dibujo: "corazones" },  // 10: frambuesa
+];
 
 // Pompitas que suben por el fondo, como en un vaso de cerveza
 const POMPAS = [];
@@ -77,6 +97,7 @@ function crearSprites() {
     pintarBurbuja(g, RADIO, RADIO, RADIO, letra);
     sprites[letra] = hoja;
   }
+  crearChapas();
 }
 
 function dibujarBurbuja(x, y, letra, radio = RADIO, opacidad = 1) {
@@ -91,6 +112,83 @@ function dibujarBurbuja(x, y, letra, radio = RADIO, opacidad = 1) {
    FONDO, TECHO Y MARCADOR
    --------------------------------------------------------------------- */
 
+// Los azulejos de la pared: muy suaves, para que no distraigan
+function pintarAzulejos(g, dibujo) {
+  const claro = "rgba(255, 255, 255, 0.05)";
+  const sombra = "rgba(0, 0, 0, 0.14)";
+  g.fillStyle = claro;
+  g.strokeStyle = claro;
+  g.lineWidth = 1;
+
+  if (dibujo === "cuadros") {
+    // Tablero de damas
+    const lado = 30;
+    for (let fila = 0; fila * lado < ALTO; fila++) {
+      for (let col = fila % 2; col * lado < ANCHO; col += 2) {
+        g.fillRect(col * lado, ARRIBA + fila * lado, lado, lado);
+      }
+    }
+  } else if (dibujo === "baldosas") {
+    // Cuadraditos con un poco de relieve: luz por arriba, sombra por abajo
+    const lado = 24;
+    for (let y = ARRIBA; y < ALTO; y += lado) {
+      for (let x = 0; x < ANCHO; x += lado) {
+        g.fillStyle = claro;
+        g.fillRect(x + 1.5, y + 1.5, lado - 3, lado - 3);
+        g.fillRect(x + 1.5, y + 1.5, lado - 3, 1.5);
+        g.fillStyle = sombra;
+        g.fillRect(x + 1.5, y + lado - 3, lado - 3, 1.5);
+      }
+    }
+  } else if (dibujo === "rayas") {
+    // Papel pintado a rayas
+    for (let x = 0; x < ANCHO; x += 40) g.fillRect(x, 0, 20, ALTO);
+  } else if (dibujo === "lunares") {
+    for (let fila = 0; fila * 26 < ALTO; fila++) {
+      for (let x = fila % 2 ? 15 : 0; x <= ANCHO; x += 30) {
+        g.beginPath();
+        g.arc(x, ARRIBA + 13 + fila * 26, 4.5, 0, CIRCULO);
+        g.fill();
+      }
+    }
+  } else if (dibujo === "ladrillos") {
+    g.strokeStyle = "rgba(255, 255, 255, 0.07)";
+    for (let fila = 0; fila * 18 < ALTO; fila++) {
+      const y = ARRIBA + fila * 18;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(ANCHO, y);
+      for (let x = fila % 2 ? 20 : 0; x <= ANCHO; x += 40) {
+        g.moveTo(x, y);
+        g.lineTo(x, y + 18);
+      }
+      g.stroke();
+    }
+  } else if (dibujo === "corazones") {
+    for (let fila = 0; fila * 30 < ALTO; fila++) {
+      for (let x = fila % 2 ? 18 : 0; x <= ANCHO; x += 36) {
+        const y = ARRIBA + 14 + fila * 30;
+        g.beginPath();
+        g.moveTo(x, y + 6);
+        g.bezierCurveTo(x - 10, y - 1, x - 5, y - 8, x, y - 3);
+        g.bezierCurveTo(x + 5, y - 8, x + 10, y - 1, x, y + 6);
+        g.fill();
+      }
+    }
+  } else {
+    // "rombos": azulejos en diagonal
+    g.strokeStyle = "rgba(255, 255, 255, 0.045)";
+    for (let i = -ALTO; i < ANCHO + ALTO; i += 30) {
+      g.beginPath();
+      g.moveTo(i, 0);
+      g.lineTo(i + ALTO, ALTO);
+      g.moveTo(i + ALTO, 0);
+      g.lineTo(i, ALTO);
+      g.stroke();
+    }
+  }
+}
+
 function crearFondo() {
   fondoFijo = document.createElement("canvas");
   fondoFijo.width = lienzo.width;
@@ -98,29 +196,54 @@ function crearFondo() {
   const g = fondoFijo.getContext("2d");
   g.scale(lienzo.width / ANCHO, lienzo.height / ALTO);
 
-  // Pared del bar
+  nivelDelFondo = nivelActual;
+  const fondo = FONDOS[nivelActual % FONDOS.length];
+
+  // Pared del bar, con el color y los azulejos de este nivel
   const pared = g.createLinearGradient(0, 0, 0, ALTO);
-  pared.addColorStop(0, "#2d1a70");
-  pared.addColorStop(0.7, "#171b4d");
-  pared.addColorStop(1, "#0d1030");
+  pared.addColorStop(0, fondo.arriba);
+  pared.addColorStop(0.7, fondo.medio);
+  pared.addColorStop(1, fondo.abajo);
   g.fillStyle = pared;
   g.fillRect(0, 0, ANCHO, ALTO);
+  pintarAzulejos(g, fondo.dibujo);
 
-  // Azulejos en rombo, muy suaves
-  g.strokeStyle = "rgba(255, 255, 255, 0.04)";
-  g.lineWidth = 1;
-  for (let i = -ALTO; i < ANCHO + ALTO; i += 30) {
-    g.beginPath();
-    g.moveTo(i, 0);
-    g.lineTo(i + ALTO, ALTO);
-    g.moveTo(i + ALTO, 0);
-    g.lineTo(i, ALTO);
-    g.stroke();
-  }
+  // Profundidad: un foco suave en el centro y las esquinas más oscuras,
+  // como si la pared estuviera un poco al fondo
+  const foco = g.createRadialGradient(ANCHO / 2, ALTO * 0.4, 0, ANCHO / 2, ALTO * 0.4, 260);
+  foco.addColorStop(0, "rgba(255, 255, 255, 0.1)");
+  foco.addColorStop(0.5, "rgba(255, 255, 255, 0.04)");
+  foco.addColorStop(1, "rgba(255, 255, 255, 0)");
+  g.fillStyle = foco;
+  g.fillRect(0, 0, ANCHO, ALTO);
+  const esquinas = g.createRadialGradient(ANCHO / 2, ALTO * 0.4, 110, ANCHO / 2, ALTO * 0.4, 400);
+  esquinas.addColorStop(0, "rgba(0, 0, 0, 0)");
+  esquinas.addColorStop(0.5, "rgba(0, 0, 0, 0.17)");
+  esquinas.addColorStop(1, "rgba(0, 0, 0, 0.5)");
+  g.fillStyle = esquinas;
+  g.fillRect(0, 0, ANCHO, ALTO);
 
-  // Suelo, por debajo de la línea límite
-  g.fillStyle = "rgba(0, 0, 0, 0.3)";
+  // Suelo, por debajo de la línea límite. Acaba siempre en el mismo color
+  // (el que rellena la pantalla por debajo en los móviles alargados).
+  const suelo = g.createLinearGradient(0, Y_LIMITE, 0, ALTO);
+  suelo.addColorStop(0, "rgba(13, 16, 48, 0.55)");
+  suelo.addColorStop(1, "#0d1030");
+  g.fillStyle = suelo;
   g.fillRect(0, Y_LIMITE, ANCHO, ALTO - Y_LIMITE);
+
+  // Tablas del suelo en perspectiva: se abren hacia el jugador
+  g.strokeStyle = "rgba(255, 255, 255, 0.05)";
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = -8; i <= 8; i++) {
+    g.moveTo(ANCHO / 2 + i * 26, Y_LIMITE);
+    g.lineTo(ANCHO / 2 + i * 70, ALTO - 26);
+  }
+  for (const y of [8, 22, 44, 76]) {
+    g.moveTo(0, Y_LIMITE + y);
+    g.lineTo(ANCHO, Y_LIMITE + y);
+  }
+  g.stroke();
 
   // Marcador de arriba
   const marcador = g.createLinearGradient(0, 0, 0, ARRIBA);
@@ -229,7 +352,7 @@ function dibujarGuia() {
   }
 }
 
-// El cañón es un barril de cerveza
+// La base del cañón es un barril de cerveza (encima va el mecanismo)
 function dibujarBarril() {
   const x = CANON_X;
   const boca = CANON_Y + 12;
@@ -262,28 +385,138 @@ function dibujarBarril() {
     ctx.stroke();
   }
 
-  // Aro de metal
+  // Aro de metal (por debajo de la rueda, para que se vea entero)
   ctx.fillStyle = "#aab2bd";
   ctx.strokeStyle = "#2e1705";
   ctx.lineWidth = 1.5;
-  ctx.fillRect(x - 33, boca + 8, 66, 6);
-  ctx.strokeRect(x - 33, boca + 8, 66, 6);
-
-  // Boca del barril
-  ctx.fillStyle = "#2e1705";
-  ctx.beginPath();
-  ctx.ellipse(x, boca, 29, 6, 0, 0, CIRCULO);
-  ctx.fill();
+  ctx.fillRect(x - 38, boca + 24, 76, 6);
+  ctx.strokeRect(x - 38, boca + 24, 76, 6);
 }
 
-function dibujarFlecha() {
+/* --- El mecanismo de disparo: dos chapas de botellín que engranan ---
+   La burbuja va en el centro de la grande, que gira con la puntería y lleva
+   la flecha. La pequeña engrana con ella y gira al revés, más deprisa. */
+
+const RUEDA = { radio: 31, dientes: 18, alto: 2.4 };
+const PINON = { radio: 31 * 7 / 18, dientes: 7, alto: 2.2 };
+const PINON_HACIA = 128 * Math.PI / 180;   // dónde va la pequeña (0 = arriba, 90° = a la derecha)
+// Giro de partida de la pequeña para que sus dientes encajen con los de la grande
+const PINON_ENCAJE = PINON_HACIA * (1 + RUEDA.dientes / PINON.dientes) + Math.PI - Math.PI / PINON.dientes;
+
+// Borde ondulado, como el de una chapa
+function trazarChapa(g, radio, dientes, alto) {
+  const pasos = dientes * 10;
+  g.beginPath();
+  for (let i = 0; i < pasos; i++) {
+    const a = i / pasos * CIRCULO;
+    const r = radio + alto * Math.cos(a * dientes);
+    if (i === 0) g.moveTo(Math.sin(a) * r, -Math.cos(a) * r);
+    else g.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
+  }
+  g.closePath();
+}
+
+// Una hoja cuadrada para pintar algo redondo, con el punto (0, 0) en el centro
+function hojaRedonda(radio) {
+  const lado = Math.max(8, Math.ceil(2 * radio * lienzo.width / ANCHO));
+  const hoja = document.createElement("canvas");
+  hoja.width = lado;
+  hoja.height = lado;
+  const g = hoja.getContext("2d");
+  g.translate(lado / 2, lado / 2);
+  g.scale(lado / (2 * radio), lado / (2 * radio));
+  g.lineJoin = "round";
+  return { hoja, g };
+}
+
+// Las dos chapas se pintan una sola vez (igual que las burbujas)
+function crearChapas() {
+  // La grande: dorada, con un hueco oscuro en el centro para la burbuja
+  let { hoja, g } = hojaRedonda(RUEDA.radio + 4);
+  trazarChapa(g, RUEDA.radio, RUEDA.dientes, RUEDA.alto);
+  const oro = g.createRadialGradient(0, 0, RADIO, 0, 0, RUEDA.radio + 3);
+  oro.addColorStop(0, "#8f5f14");
+  oro.addColorStop(0.5, "#ffd75a");
+  oro.addColorStop(1, "#b5791c");
+  g.fillStyle = oro;
+  g.fill();
+  g.lineWidth = 1.8;
+  g.strokeStyle = "#2e1705";
+  g.stroke();
+  g.fillStyle = "#1b0b3d";
+  g.beginPath();
+  g.arc(0, 0, RADIO + 2.5, 0, CIRCULO);
+  g.fill();
+  g.lineWidth = 1.5;
+  g.stroke();
+  // Remaches, para que se note cómo gira
+  for (let i = 0; i < 6; i++) {
+    const a = (i + 0.5) * CIRCULO / 6;
+    g.fillStyle = "#6e4810";
+    g.beginPath();
+    g.arc(Math.sin(a) * 26, -Math.cos(a) * 26, 1.7, 0, CIRCULO);
+    g.fill();
+    g.fillStyle = "rgba(255, 255, 255, 0.7)";
+    g.beginPath();
+    g.arc(Math.sin(a) * 26 - 0.5, -Math.cos(a) * 26 - 0.5, 0.6, 0, CIRCULO);
+    g.fill();
+  }
+  chapaGrande = hoja;
+
+  // La pequeña: plateada, con el centro rojo y un tornillo
+  ({ hoja, g } = hojaRedonda(PINON.radio + 4));
+  trazarChapa(g, PINON.radio, PINON.dientes, PINON.alto);
+  const plata = g.createRadialGradient(0, 0, 2, 0, 0, PINON.radio + 3);
+  plata.addColorStop(0, "#f4f7fa");
+  plata.addColorStop(1, "#8793a3");
+  g.fillStyle = plata;
+  g.fill();
+  g.lineWidth = 1.8;
+  g.strokeStyle = "#2e1705";
+  g.stroke();
+  g.fillStyle = "#e5484d";
+  g.beginPath();
+  g.arc(0, 0, 6.5, 0, CIRCULO);
+  g.fill();
+  g.lineWidth = 1.4;
+  g.stroke();
+  g.lineWidth = 1.8;
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-3.6, 0);
+  g.lineTo(3.6, 0);
+  g.stroke();
+  chapaChica = hoja;
+}
+
+function dibujarChapa(hoja, x, y, radio, giro) {
+  if (!hoja) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(giro);
+  ctx.drawImage(hoja, -radio - 4, -radio - 4, 2 * radio + 8, 2 * radio + 8);
+  ctx.restore();
+}
+
+function dibujarMecanismo() {
+  // La chapa pequeña, pegada a la grande, que gira al revés que ella
+  const separacion = RUEDA.radio + PINON.radio;
+  dibujarChapa(chapaChica, CANON_X + Math.sin(PINON_HACIA) * separacion,
+    CANON_Y - Math.cos(PINON_HACIA) * separacion, PINON.radio,
+    PINON_ENCAJE - angulo * RUEDA.dientes / PINON.dientes);
+
+  // La flecha: sale de la chapa grande y gira con ella
   ctx.save();
   ctx.translate(CANON_X, CANON_Y);
   ctx.rotate(angulo);
   ctx.beginPath();
-  ctx.moveTo(0, -RADIO - 28);
-  ctx.lineTo(10, -RADIO - 9);
-  ctx.lineTo(-10, -RADIO - 9);
+  ctx.moveTo(0, -RADIO - 36);
+  ctx.lineTo(10, -RADIO - 19);
+  ctx.lineTo(4, -RADIO - 19);
+  ctx.lineTo(4, -RADIO - 8);
+  ctx.lineTo(-4, -RADIO - 8);
+  ctx.lineTo(-4, -RADIO - 19);
+  ctx.lineTo(-10, -RADIO - 19);
   ctx.closePath();
   ctx.fillStyle = "#ffe14d";
   ctx.fill();
@@ -292,6 +525,16 @@ function dibujarFlecha() {
   ctx.strokeStyle = "#1b0633";
   ctx.stroke();
   ctx.restore();
+
+  dibujarChapa(chapaGrande, CANON_X, CANON_Y, RUEDA.radio, angulo);
+
+  // Brillo fijo arriba a la izquierda (la luz no gira con la rueda)
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(CANON_X, CANON_Y, RUEDA.radio - 4, Math.PI * 1.08, Math.PI * 1.36);
+  ctx.stroke();
 }
 
 function dibujarBotonSonido() {
@@ -688,6 +931,9 @@ function dibujarMascota(g, cual, x, y, animo, tiempo) {
    --------------------------------------------------------------------- */
 
 function dibujar() {
+  // Cada nivel tiene su fondo: si ha cambiado el nivel, se vuelve a pintar
+  if (nivelDelFondo !== nivelActual) crearFondo();
+
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (fondoFijo) ctx.drawImage(fondoFijo, 0, 0);
   ctx.setTransform(lienzo.width / ANCHO, 0, 0, lienzo.height / ALTO, 0, 0);
@@ -719,7 +965,7 @@ function dibujar() {
   if (estado === "jugando" && !disparo) dibujarGuia();
 
   dibujarBarril();
-  dibujarFlecha();
+  dibujarMecanismo();
   if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
   if (siguiente) {
     textoArcade(TEXTOS.siguiente, 42, CANON_Y - 14, 9, "#7df9ff", "center");

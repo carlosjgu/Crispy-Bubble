@@ -620,9 +620,10 @@ function resolver(f, c) {
     return;
   }
 
-  // Si el color cargado ya no existe en el tablero, se cambia por otro útil
-  if (!quedan.includes(actual)) actual = colorAlAzar();
-  if (!quedan.includes(siguiente)) siguiente = colorAlAzar();
+  // La burbuja cargada y la siguiente NO se cambian aunque su color acabe de
+  // desaparecer del tablero: hay que gastarlas (así lo pidió Carlos, da un
+  // punto de dificultad al final). Las que salgan después sí serán solo de
+  // colores que queden en el tablero: de eso se encarga colorAlAzar().
 }
 
 function terminar(resultado) {

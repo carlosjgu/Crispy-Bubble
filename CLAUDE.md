@@ -56,6 +56,15 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   regula con `LARGO_GUIA` en `juego.js`); y cada nivel con una silueta
   distinta (columnas, farolillos, serpiente, rosquilla, copa, panal, jarra,
   corazón), no bloques macizos a los que solo se añaden colores.
+- Más ajustes pedidos por Carlos (7-dic-2026): la burbuja va sobre un
+  mecanismo propio de dos «chapas» de botellín que engranan y giran al
+  apuntar (encima del barril); la burbuja cargada y la «siguiente» NO
+  cambian de color aunque ese color desaparezca del tablero (hay que
+  gastarlas; las que salen después sí son solo de colores que quedan); cada
+  nivel tiene su fondo (color y azulejos distintos, lista `FONDOS` en
+  `dibujo.js`), suave y con algo de profundidad; y en pantallas más anchas
+  que el juego los laterales se rellenan con tablas de madera
+  (`estilo.css`).
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
