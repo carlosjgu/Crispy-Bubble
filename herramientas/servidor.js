@@ -7,7 +7,9 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PUERTO = 8123;
+// El puerto es el 8123, salvo que se pida otro (por si ese ya está ocupado):
+// en PowerShell,  $env:PORT = 8127; node herramientas/servidor.js
+const PUERTO = parseInt(process.env.PORT, 10) || 8123;
 const RAIZ = path.resolve(__dirname, "..");
 const TIPOS = {
   ".html": "text/html; charset=utf-8",

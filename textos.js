@@ -28,6 +28,10 @@ const TEXTOS = {
   marcadorTecho: "TECHO BAJA EN",
   siguiente: "SIGUIENTE",
 
+  // ---- Lo que hay escrito a tiza en una esquina, en los niveles de pizarra ----
+  // (si se deja vacío, "", no se escribe nada)
+  pizarra: "Profe Cris",
+
   // ---- Al superar un nivel ----
   superadoTitulo: "¡Nivel {nivel} superado!",
   superadoTexto: "¡Marchando el nivel {siguiente} de {total}!",

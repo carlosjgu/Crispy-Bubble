@@ -72,6 +72,19 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   que los últimos niveles no se endurecieran. Lo que sobra de pantalla
   fuera del juego se rellena con el color del marco de ese nivel
   (`estilo.css`).
+- Cambio de diseño pedido por Carlos (8-dic-2026), que sustituye al aspecto
+  de bar-recreativa de los puntos anteriores (fondos `FONDOS`, marcos
+  `MARCOS`, barril y chapas ya no existen; las medidas `LADO`, `ARRIBA` y
+  `FILAS_MAX` siguen igual). Ahora hay dos decorados que se alternan: los
+  niveles impares son una «terraza de verano» (pared clara, azulejos, toldo
+  de rayas con el marcador en placas, maceta de barro y platos de cerámica
+  como ruedas; cuando baja el techo, baja el toldo) y los pares una «pizarra
+  de colegio» (marco de madera, todo escrito a tiza, burbujas pintadas a
+  tiza, libros como base y «Profe Cris» en una esquina, de broma: Cris es
+  profe). Cada nivel tiene sus colores: lista `DECORADOS` en `dibujo.js`.
+  La frase de la pizarra está en `textos.js` (`pizarra`). La letra de tiza
+  es la que tenga cada móvil (`FUENTE_TIZA`), no un archivo propio. Los
+  carteles (portada, avisos, final) siguen con el estilo anterior.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
@@ -84,7 +97,9 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   que apuntarlo en la lista de `sw.js`. Si cambia el título, cambiarlo
   también en `manifest.webmanifest` y en `index.html`.
 - Probar en el ordenador: doble clic en `index.html`, o
-  `node herramientas/servidor.js` y abrir http://localhost:8123.
+  `node herramientas/servidor.js` y abrir http://localhost:8123 (si ese
+  puerto está ocupado, admite otro con la variable `PORT`; la vista previa
+  de Claude usa el 8127).
 - Saltar a un nivel suelto para probarlo: añadir `?nivel=7` a la dirección
   (no toca el progreso guardado).
 - Calibrar dificultad: `node herramientas/probar-niveles.js 80` hace que un
