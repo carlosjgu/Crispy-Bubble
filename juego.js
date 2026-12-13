@@ -42,7 +42,16 @@ const COLORES = {
   M: { claro: "#e1bee7", base: "#8e24aa", oscuro: "#4a148c" }, // morado
   N: { claro: "#ffe0b2", base: "#fb8c00", oscuro: "#a84300" }, // naranja
   C: { claro: "#e0f7fa", base: "#26c6da", oscuro: "#00838f" }, // celeste
+  X: { claro: "#cfd4d6", base: "#8d979b", oscuro: "#4a5357" }, // piedra (no es un color: ver PIEDRA)
 };
+
+// La piedra (letra X en niveles.js) no explota con nada y nunca sale por el
+// cañón: solo cae cuando se queda sin nada de lo que colgar.
+const PIEDRA = "X";
+
+// Al superar este nivel sale el regalo. Los niveles que vienen después son
+// un extra: se pueden jugar o no, el regalo ya está ganado.
+const NIVEL_DEL_REGALO = 10;
 
 // ---------- Piezas de la página ----------
 const lienzo = document.getElementById("lienzo");
@@ -143,7 +152,7 @@ function coloresEnTablero() {
   const vistos = new Set();
   for (const fila of rejilla) {
     for (const burbuja of fila) {
-      if (burbuja) vistos.add(burbuja);
+      if (burbuja && burbuja !== PIEDRA) vistos.add(burbuja);
     }
   }
   return [...vistos];
@@ -603,6 +612,18 @@ function resolver(f, c) {
 
   const quedan = coloresEnTablero();
   if (quedan.length === 0) {
+    // Si solo quedan piedras, el nivel está superado: se sueltan y caen
+    for (let pf = 0; pf <= FILAS_MAX; pf++) {
+      for (let pc = 0; pc < columnasDeFila(pf); pc++) {
+        if (!rejilla[pf][pc]) continue;
+        const p = centro(pf, pc);
+        efectos.push({
+          tipo: "cae", x: p.x, y: p.y, color: rejilla[pf][pc],
+          vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 160,
+        });
+        rejilla[pf][pc] = null;
+      }
+    }
     terminar("ganado");
     return;
   }
@@ -634,11 +655,12 @@ function terminar(resultado) {
   const nivel = nivelActual;
   const total = NIVELES.length;
   const eraElUltimo = nivel + 1 >= total;
+  const eraElDelRegalo = nivel + 1 === Math.min(NIVEL_DEL_REGALO, total);
 
   // El avance se guarda al instante, por si cierra el juego justo ahora
   if (resultado === "ganado") {
     guardarProgreso(nivel + 1);
-    if (eraElUltimo) desbloquearRegalo();
+    if (eraElDelRegalo) desbloquearRegalo();
   }
 
   sonar(resultado === "ganado" ? "ganar" : "perder");
@@ -650,11 +672,15 @@ function terminar(resultado) {
     if (resultado === "perdido") {
       mostrarAviso(frase("perdidoTitulo", datos), frase("perdidoTexto", datos),
         TEXTOS.perdidoBoton, () => cargarNivel(nivel));
+    } else if (eraElDelRegalo) {
+      mostrarFinal(); // el regalo (al volver al inicio, puede seguir con los niveles extra)
     } else if (!eraElUltimo) {
       mostrarAviso(frase("superadoTitulo", datos), frase("superadoTexto", datos),
         TEXTOS.superadoBoton, () => cargarNivel(nivel + 1));
     } else {
-      mostrarFinal(); // último nivel superado: el regalo
+      // Superado el último nivel extra: enhorabuena y vuelta al inicio
+      mostrarAviso(frase("extraTitulo", datos), frase("extraTexto", datos),
+        TEXTOS.extraBoton, mostrarInicio);
     }
   }, 700);
 }

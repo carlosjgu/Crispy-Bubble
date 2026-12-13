@@ -25,6 +25,12 @@ const SOLO_NIVEL = parseInt(process.argv[3], 10) || 0;
 // (0 = todos los niveles, -1 = sin cambiar el techo, 1.5 = error de puntería).
 // Va en 2.5 porque la guía de apuntado es corta y cuesta afinar los tiros largos.
 const ERROR_PUNTERIA = parseFloat(process.argv[5]) || 2.5;
+// Sexto dato opcional: un 2 hace que el jugador piense también el tiro
+// siguiente (ve la burbuja que viene después, como una persona atenta).
+// Juega bastante mejor, pero tarda unas seis veces más. Es el que se usa
+// para calibrar los niveles extra (11-20):
+//     node herramientas/probar-niveles.js 40 15 -1 2.5 2
+const PENSAR = parseInt(process.argv[6], 10) === 2 ? 2 : 1;
 
 // ---- Un navegador de mentira, lo justo para que juego.js arranque ----
 function crearJuego() {
@@ -107,15 +113,34 @@ function botPuntuar(a) {
   botRestaura(antes);
   return puntos;
 }
-function botJugarNivel(indice, errorGrados) {
+function botJugarNivel(indice, errorGrados, pensar) {
   cargarNivel(indice);
   let disparos = 0;
   while (estado === "jugando" && disparos < 400) {
     let mejor = 0, mejorPuntos = -Infinity;
+    const tiros = [];
     for (let g = -78; g <= 78; g += 3) {
       const a = g * Math.PI / 180;
       const p = botPuntuar(a) + Math.random(); // el azar desempata
+      tiros.push({ a, p });
       if (p > mejorPuntos) { mejorPuntos = p; mejor = a; }
+    }
+    if (pensar === 2 && mejorPuntos < 1e6) {
+      // Con los seis mejores tiros, mira qué se podría hacer con la burbuja siguiente
+      tiros.sort((x, y) => y.p - x.p);
+      mejorPuntos = -Infinity;
+      for (const tiro of tiros.slice(0, 6)) {
+        const antes = botCopia();
+        botLanzar(tiro.a);
+        let despues = 0;
+        if (estado === "jugando") {
+          despues = -Infinity;
+          for (let g = -78; g <= 78; g += 3) despues = Math.max(despues, botPuntuar(g * Math.PI / 180));
+        }
+        botRestaura(antes);
+        const total = tiro.p + 0.8 * despues;
+        if (total > mejorPuntos) { mejorPuntos = total; mejor = tiro.a; }
+      }
     }
     // Error de puntería parecido al de una persona
     const azar = (Math.random() + Math.random() + Math.random() - 1.5) * 2;
@@ -159,7 +184,7 @@ for (let i = 0; i < total; i++) {
   const ficha = vm.runInContext("botRevisar(" + i + ")", juego);
   let ganadas = 0, disparos = 0;
   for (let p = 0; p < PARTIDAS; p++) {
-    const r = vm.runInContext("botJugarNivel(" + i + ", " + ERROR_PUNTERIA + ")", juego);
+    const r = vm.runInContext("botJugarNivel(" + i + ", " + ERROR_PUNTERIA + ", " + PENSAR + ")", juego);
     if (r.ganado) { ganadas++; disparos += r.disparos; }
   }
   console.log([

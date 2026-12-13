@@ -95,7 +95,58 @@ for (let i = 0; i < 18; i++) {
    BURBUJAS
    --------------------------------------------------------------------- */
 
+// Grietas de la piedra (valen para los dos estilos)
+function pintarGrietas(g, x, y, radio, color, ancho) {
+  g.strokeStyle = color;
+  g.lineWidth = ancho;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(x - radio * 0.15, y - radio * 0.78);
+  g.lineTo(x + radio * 0.08, y - radio * 0.3);
+  g.lineTo(x - radio * 0.22, y + radio * 0.05);
+  g.lineTo(x + radio * 0.05, y + radio * 0.5);
+  g.moveTo(x + radio * 0.08, y - radio * 0.3);
+  g.lineTo(x + radio * 0.52, y - radio * 0.12);
+  g.moveTo(x - radio * 0.22, y + radio * 0.05);
+  g.lineTo(x - radio * 0.62, y + radio * 0.22);
+  g.stroke();
+}
+
+// La piedra: mate, sin brillos de cristal, con grietas
+function pintarPiedra(g, x, y, radio) {
+  const color = COLORES[PIEDRA];
+  const cuerpo = g.createRadialGradient(x - radio * 0.3, y - radio * 0.35, radio * 0.1, x, y, radio);
+  cuerpo.addColorStop(0, color.claro);
+  cuerpo.addColorStop(0.6, color.base);
+  cuerpo.addColorStop(1, color.oscuro);
+  g.fillStyle = cuerpo;
+  g.beginPath();
+  g.arc(x, y, radio - 1, 0, CIRCULO);
+  g.fill();
+  // Motas
+  const azar = azarFijo(97);
+  for (let i = 0; i < 14; i++) {
+    const a = azar() * CIRCULO;
+    const d = azar() * radio * 0.75;
+    g.fillStyle = i % 2 ? "rgba(255, 255, 255, 0.22)" : "rgba(40, 48, 52, 0.25)";
+    g.beginPath();
+    g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, radio * 0.06, 0, CIRCULO);
+    g.fill();
+  }
+  pintarGrietas(g, x, y, radio, "#3a4347", radio * 0.09);
+  g.strokeStyle = "#353d41";
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.arc(x, y, radio - 1.5, 0, CIRCULO);
+  g.stroke();
+}
+
 function pintarBurbuja(g, x, y, radio, letra) {
+  if (letra === PIEDRA) {
+    pintarPiedra(g, x, y, radio);
+    return;
+  }
   const color = COLORES[letra];
 
   // Bola de cristal de un solo color: clara arriba a la izquierda (donde le
@@ -166,6 +217,12 @@ function pintarBurbujaTiza(g, x, y, radio, letra) {
     g.ellipse(x + (azar() - 0.5), y + (azar() - 0.5), radio - 2 + (azar() - 0.5), radio - 2 + (azar() - 0.5),
       0, inicio, inicio + CIRCULO + 0.5);
     g.stroke();
+  }
+
+  // La piedra no brilla: lleva grietas de tiza
+  if (letra === PIEDRA) {
+    pintarGrietas(g, x, y, radio, "rgba(255, 255, 255, 0.9)", radio * 0.1);
+    return;
   }
 
   // Brillo

@@ -9,6 +9,10 @@
 
        R = rojo        Z = azul        V = verde      A = amarillo
        M = morado      N = naranja     C = celeste    . = hueco vacío
+       X = piedra: no explota con nada y nunca sale por el cañón. Solo
+           cae si se corta lo que la sujeta. Ojo: una piedra unida a la
+           fila de arriba solo por otras piedras no se puede quitar, y
+           baja con el techo (el nivel se gana igual al quitar los colores).
 
    Las filas van alternando: la 1.ª tiene 9 burbujas, la 2.ª tiene 8,
    la 3.ª tiene 9, la 4.ª tiene 8... (las de 8 van encajadas entre las
@@ -27,6 +31,10 @@
    - Menos colores distintos o menos filas = más fácil.
    - Parejas y tríos del mismo color juntos = más fácil. Colores
      salteados = más difícil.
+   - Con piedras, mejor pocos colores (5 o 6): con 7 y colores
+     salteados sale casi imposible.
+
+   Los niveles 11 a 20 son un extra: el regalo sale al superar el 10.
 
    Para probar un nivel suelto sin pasar los anteriores, abre el juego
    añadiendo ?nivel=7 al final de la dirección (cambia el 7 por el
@@ -188,6 +196,152 @@ const NIVELES = [
       ". . . V M V . . .",
       " . . . V V . . .",
       ". . . . R . . . .",
+    ],
+  },
+
+  // ==== NIVELES EXTRA (11-20) ====
+  // Se abren después del regalo, que sale al superar el nivel 10.
+  // Traen piedras (X): no explotan; solo caen si se corta lo que las sujeta.
+
+  // ---- Nivel 11: la muralla (primeras piedras, entre las almenas) ----
+  {
+    disparosParaBajar: 6,
+    filas: [
+      "R R Z Z V V A A M",
+      " N N R R Z Z V M",
+      "X M M X A A X N N",
+      " V V R N N Z Z A",
+      "Z Z . R A . V V .",
+      " M . . A . . R .",
+    ],
+  },
+
+  // ---- Nivel 12: el reloj de arena (cuello de piedra) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R Z Z V V A A M",
+      " N N R R Z Z V M",
+      ". A A M M N N Z .",
+      " . V V R R A A .",
+      ". . M M N Z Z . .",
+      " . . X V X . . .",
+      ". . . A V R . . .",
+      " . . Z Z M M . .",
+      ". R R N N A A V .",
+    ],
+  },
+
+  // ---- Nivel 13: el peine (cuelga de una viga de piedra: nada cae de golpe) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "X X X X X X X X X",
+      " R R V A M N C C",
+      "Z Z A A N N R Z V",
+      " A . N . R . V V",
+      "M . C . Z . A . N",
+      " M . C . Z . A .",
+    ],
+  },
+
+  // ---- Nivel 14: los péndulos (tres racimos con lastre de piedra) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R Z Z V V A A M",
+      " A . . R . . V .",
+      ". A . . Z . . M .",
+      " V Z . M A . R M",
+      "R X A M X Z V X R",
+      " R Z . V V . A Z",
+      ". M . . R . . A .",
+    ],
+  },
+
+  // ---- Nivel 15: el zigzag (serpiente con codos de piedra) ----
+  {
+    disparosParaBajar: 7,
+    filas: [
+      "R R Z Z V A M M N",
+      " N C C R R A V X",
+      ". . . . . . . C A",
+      " . . . . . . V N",
+      "Z Z A R C N N M R",
+      " X V V Z M A R C",
+      "A R . . . . . . .",
+      " C Z . . . . . .",
+      "M M V A A Z C C N",
+    ],
+  },
+
+  // ---- Nivel 16: el paraguas (lo de arriba solo se alcanza rebotando) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      "R R V A M N N Z Z",
+      " M V V Z R A N N",
+      "Z A A . M . R V V",
+      " . . . M M . . .",
+      ". . . . Z . . . .",
+      " . . X X X X . .",
+    ],
+  },
+
+  // ---- Nivel 17: la raspa (espina de piedra que baja con el techo) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R V A X M M Z Z",
+      " . . . X . . . .",
+      ". . Z Z X V V . .",
+      " . . . X . . . .",
+      ". . R A X A M . .",
+      " . . . X . . . .",
+      ". . V V R Z Z . .",
+    ],
+  },
+
+  // ---- Nivel 18: las cortinas (dos muros de piedra; los lados, de rebote) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R X V A A X M Z",
+      " Z R X V V X M Z",
+      "A A X Z M M X V V",
+      " V A X Z R X R A",
+      "Z Z . . R . . R A",
+    ],
+  },
+
+  // ---- Nivel 19: la caja fuerte (se entra por un lado, rebotando en la pared) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      "R R V V M M Z Z A",
+      " . . . A Z . . .",
+      ". . . . R . . . .",
+      " . . X X X X . .",
+      ". . X Z V V X . .",
+      " . . . M M R X .",
+      ". . X R Z Z X . .",
+      " . . X X X X . .",
+    ],
+  },
+
+  // ---- Nivel 20: el corazón de piedra ----
+  {
+    disparosParaBajar: 7,
+    filas: [
+      ". R R . . . V V .",
+      " M N Z . . Z R M",
+      "Z A R R M N N V A",
+      " Z V N A A M Z R",
+      ". M Z Z V A N N .",
+      " . A A M M R X .",
+      ". . Z V V Z X . .",
+      " . . R R Z X . .",
+      ". . . M X X . . .",
     ],
   },
 ];

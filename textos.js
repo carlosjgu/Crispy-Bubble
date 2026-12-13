@@ -37,6 +37,11 @@ const TEXTOS = {
   superadoTexto: "¡Marchando el nivel {siguiente} de {total}!",
   superadoBoton: "Siguiente nivel",
 
+  // ---- Al superar el último nivel extra (el regalo sale antes, en el nivel 10) ----
+  extraTitulo: "¡Matrícula de honor!",
+  extraTexto: "Te has pasado los {total} niveles. Ya no queda nada que enseñarte, profe.",
+  extraBoton: "Volver al inicio",
+
   // ---- Al perder ----
   perdidoTitulo: "¡Se nos fue la olla!",
   perdidoTexto: "Las burbujas han cruzado la línea.",

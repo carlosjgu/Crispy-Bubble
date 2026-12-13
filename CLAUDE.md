@@ -85,6 +85,20 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   La frase de la pizarra está en `textos.js` (`pizarra`). La letra de tiza
   es la que tenga cada móvil (`FUENTE_TIZA`), no un archivo propio. Los
   carteles (portada, avisos, final) siguen con el estilo anterior.
+- Niveles extra pedidos por Carlos (13-dic-2026, porque Cris se pasó los 10
+  muy rápido): ahora hay 20. El regalo sigue saliendo al superar el nivel
+  10 (`NIVEL_DEL_REGALO` en `juego.js`); los niveles 11-20 son un extra
+  que se abre después, y al acabar el 20 sale un cartel de enhorabuena
+  (frases `extra...` en `textos.js`). Traen una pieza nueva, la piedra
+  (letra `X` en `niveles.js`): no explota, nunca sale por el cañón y solo
+  cae si se corta lo que la sujeta; el nivel se gana al quitar todos los
+  colores, aunque queden piedras. Carlos descartó las burbujas «con
+  candado». En los últimos niveles hay zonas tapadas por piedra a las que
+  se llega rebotando en la pared. Los decorados se repiten (el 11 usa el
+  del 1, etc.). Dificultad medida con el jugador automático: del 20-30 %
+  en los niveles 11-14 al 3 % o menos en los 18-20 (Carlos pidió «decenas
+  de intentos» en los tres últimos). Con piedras, usar 5-6 colores y
+  parejas: con 7 colores salteados el jugador automático no gana nunca.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
