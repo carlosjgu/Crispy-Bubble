@@ -200,6 +200,47 @@ body {
   box-shadow: none;
 }
 
+/* ---------------------------------------------------------------------
+   Selector de nivel: una cuadrícula de botones con el número de cada nivel
+   --------------------------------------------------------------------- */
+#niveles {
+  background: rgba(13, 8, 40, 0.94);
+}
+
+#niveles-lista {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  gap: min(10px, calc(2.4 * var(--u)));
+  width: 100%;
+  max-width: 340px;
+  margin: 8px 0;
+}
+
+#niveles-lista button {
+  margin: 0;
+  padding: 0;
+  aspect-ratio: 1;
+  font-size: 20px;
+  font-size: min(20px, calc(4.85 * var(--u)));
+  border-radius: 12px;
+  box-shadow: 0 4px 0 #2a0845;
+}
+
+/* Nivel al que todavía no se ha llegado: gris y con candado */
+#niveles-lista button:disabled {
+  opacity: 1;
+  color: #cfc8e6;
+  background: #4a416b;
+  box-shadow: 0 4px 0 #1b1233;
+}
+
+/* El nivel más alto alcanzado (por el que va) lleva un filo blanco */
+#niveles-lista button.va-por-aqui {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 .pantalla button.oculto,
 #final-vale.oculto {
   display: none;

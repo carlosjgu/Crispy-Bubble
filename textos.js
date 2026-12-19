@@ -23,6 +23,11 @@ const TEXTOS = {
   jugarOtraVez: "Jugar otra vez",
   verRegalo: "Ver mi regalo",
 
+  // ---- Selector de nivel (se abre desde la pantalla de inicio) ----
+  elegirNivel: "Elegir nivel",
+  nivelesTitulo: "Elige nivel",
+  nivelesTexto: "Los que tienen candado se abren al llegar a ellos.",
+
   // ---- Marcador de arriba, durante la partida ----
   marcadorNivel: "NIVEL",
   marcadorTecho: "TECHO BAJA EN",

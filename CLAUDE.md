@@ -99,6 +99,13 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   en los niveles 11-14 al 3 % o menos en los 18-20 (Carlos pidió «decenas
   de intentos» en los tres últimos). Con piedras, usar 5-6 colores y
   parejas: con 7 colores salteados el jugador automático no gana nunca.
+- Selector de nivel pedido por Carlos (19-dic-2026): en la portada hay un
+  botón «Elegir nivel» (sale cuando ya se ha superado al menos un nivel)
+  que abre una cuadrícula con los 20 niveles; los que no se han alcanzado
+  salen con candado y no se pueden pulsar. Para que funcione, el progreso
+  guardado es ahora «el nivel más alto alcanzado» y solo sube: rejugar un
+  nivel anterior no hace perder lo avanzado, y «Jugar otra vez» (tras
+  acabar los 20) empieza en el 1 sin borrar nada.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al

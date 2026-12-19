@@ -64,6 +64,10 @@ const inicio = document.getElementById("inicio");
 const inicioTexto = document.getElementById("inicio-texto");
 const inicioBoton = document.getElementById("inicio-boton");
 const inicioRegalo = document.getElementById("inicio-regalo");
+const inicioNiveles = document.getElementById("inicio-niveles");
+const niveles = document.getElementById("niveles");
+const nivelesLista = document.getElementById("niveles-lista");
+const nivelesVolver = document.getElementById("niveles-volver");
 const titulo = document.getElementById("titulo");
 const final = document.getElementById("final");
 const finalTexto = document.getElementById("final-texto");
@@ -111,6 +115,10 @@ function ponerTextos() {
   titulo.textContent = TEXTOS.titulo;
   document.getElementById("subtitulo").textContent = TEXTOS.subtitulo;
   inicioRegalo.textContent = TEXTOS.verRegalo;
+  inicioNiveles.textContent = TEXTOS.elegirNivel;
+  document.getElementById("niveles-titulo").textContent = TEXTOS.nivelesTitulo;
+  document.getElementById("niveles-texto").textContent = TEXTOS.nivelesTexto;
+  nivelesVolver.textContent = TEXTOS.volver;
   document.getElementById("final-titulo").textContent = TEXTOS.finalTitulo;
   document.getElementById("vale-descargar").textContent = TEXTOS.descargar;
   finalVolver.textContent = TEXTOS.volver;
@@ -167,8 +175,10 @@ function colorAlAzar() {
 
 /* =====================================================================
    PROGRESO GUARDADO
-   Se apunta en el propio móvil qué nivel toca jugar (0 = el primero).
-   Cuando se han completado todos, se guarda el número total de niveles.
+   Se apunta en el propio móvil el nivel más alto al que se ha llegado
+   (0 = el primero). Cuando se han completado todos, se guarda el número
+   total de niveles. Este número solo sube: volver a jugar un nivel
+   anterior desde el selector no hace perder lo avanzado.
    ===================================================================== */
 
 const CLAVE_PROGRESO = "juego-burbujas-nivel";
@@ -183,6 +193,7 @@ function leerProgreso() {
 
 function guardarProgreso(n) {
   if (modoPrueba) return; // probando un nivel suelto no se toca el progreso
+  if (n <= leerProgreso()) return; // rejugando un nivel anterior: no se retrocede
   try {
     localStorage.setItem(CLAVE_PROGRESO, String(n));
   } catch (error) { /* si el móvil no deja guardar, se juega igual */ }
@@ -229,6 +240,9 @@ function mostrarInicio() {
     inicioBoton.textContent = TEXTOS.jugar;
   }
   inicioRegalo.classList.toggle("oculto", !regaloDesbloqueado());
+  // El selector solo tiene sentido cuando ya hay más de un nivel abierto
+  inicioNiveles.classList.toggle("oculto", guardado < 1);
+  niveles.classList.add("oculto");
   aviso.classList.add("oculto");
   final.classList.add("oculto");
   inicio.classList.remove("oculto");
@@ -240,13 +254,40 @@ inicioBoton.addEventListener("click", () => {
   prepararSonido();
   sonar("boton");
   let nivel = leerProgreso();
-  if (nivel >= NIVELES.length) {
-    nivel = 0; // ya lo había completado todo: vuelve a empezar
-    guardarProgreso(0);
-  }
+  if (nivel >= NIVELES.length) nivel = 0; // ya lo había completado todo: vuelve a empezar
   inicio.classList.add("oculto");
   cargarNivel(nivel);
 });
+
+// Selector de nivel: un botón por nivel. Los niveles a los que todavía no
+// se ha llegado salen con candado y no se pueden pulsar.
+function mostrarNiveles() {
+  const alcanzado = Math.min(leerProgreso(), NIVELES.length - 1);
+  nivelesLista.textContent = "";
+  NIVELES.forEach((nivel, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    if (i > alcanzado) {
+      boton.disabled = true;
+      boton.textContent = "🔒";
+    } else {
+      boton.textContent = String(i + 1);
+      if (i === alcanzado) boton.classList.add("va-por-aqui");
+      boton.addEventListener("click", () => {
+        prepararSonido();
+        sonar("boton");
+        niveles.classList.add("oculto");
+        cargarNivel(i);
+      });
+    }
+    nivelesLista.appendChild(boton);
+  });
+  inicio.classList.add("oculto");
+  niveles.classList.remove("oculto");
+}
+
+inicioNiveles.addEventListener("click", mostrarNiveles);
+nivelesVolver.addEventListener("click", mostrarInicio);
 
 function mostrarAviso(titulo, texto, boton, accion) {
   avisoTitulo.textContent = titulo;
