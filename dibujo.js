@@ -68,11 +68,71 @@ const DECORADOS = [
   { estilo: "pizarra", pizarra: ["#2b2d31", "#18191c"], madera: ["#553414", "#c08c50"],
     tiza: "#ffb3cf", garabato: "corazon" },                                      // 10: pizarra negra
 ];
+/* Los niveles 21 en adelante transcurren en el "espacio": cielo de estrellas
+   con nebulosas, marco de metal, el marcador en pantallas y, de suelo, la
+   superficie de una luna. Se le pueden cambiar:
+     cielo     el color del cielo, arriba y abajo
+     nebulosa  el color de las nubes de gas
+     color     el de las luces (pantallas, filo del marco, rueda)
+     oscuro    el de los bordes y el relleno de la pantalla
+     acento    el de la flecha y los números
+     metal     los dos colores del marco (oscuro y claro)
+     suelo     el color de la luna de abajo
+     astro     lo que se ve al fondo: "anillos", "planeta", "luna", "cometa",
+               "galaxia" o "sol"; astroColor es su color y astroX / astroY
+               dónde va. */
+const ESPACIOS = [
+  { estilo: "espacio", cielo: ["#070b24", "#1a1147"], nebulosa: "#7b3fd1", color: "#35c8ff", oscuro: "#0c1226",
+    acento: "#ffd34d", metal: ["#222c46", "#8a9bbd"], suelo: "#8d93a8", astro: "anillos", astroColor: "#e8b66a",
+    astroX: 268, astroY: 420 },                                                   // 21: violeta, con un planeta de anillos
+  { estilo: "espacio", cielo: ["#04121f", "#0b2f3f"], nebulosa: "#1fa39a", color: "#5dffc4", oscuro: "#081a22",
+    acento: "#ffe98a", metal: ["#1d3238", "#7fa6a8"], suelo: "#7f9a96", astro: "luna", astroColor: "#d9dde6",
+    astroX: 86, astroY: 400 },                                                    // 22: verde aurora, con una luna
+  { estilo: "espacio", cielo: ["#160a12", "#3a1220"], nebulosa: "#d1503f", color: "#ff9a5c", oscuro: "#1c0c12",
+    acento: "#ffe14d", metal: ["#3a2426", "#b08a7c"], suelo: "#b06a4c", astro: "planeta", astroColor: "#d8643c",
+    astroX: 276, astroY: 380 },                                                   // 23: rojizo, con un planeta rojo
+  { estilo: "espacio", cielo: ["#050a1c", "#0f2452"], nebulosa: "#2f6fe0", color: "#8fd0ff", oscuro: "#091530",
+    acento: "#ffffff", metal: ["#1c2a4c", "#7f96c8"], suelo: "#8a98b8", astro: "cometa", astroColor: "#bfe6ff",
+    astroX: 92, astroY: 372 },                                                    // 24: azul, con un cometa
+  { estilo: "espacio", cielo: ["#0d0820", "#2a0f3f"], nebulosa: "#c23fb0", color: "#ff8fe0", oscuro: "#150a26",
+    acento: "#9ff2ff", metal: ["#2c1f40", "#9a86b8"], suelo: "#9a8aa8", astro: "galaxia", astroColor: "#ffd0f2",
+    astroX: 262, astroY: 408 },                                                   // 25: rosa, con una galaxia
+  { estilo: "espacio", cielo: ["#07101a", "#152a3a"], nebulosa: "#4f8fb0", color: "#ffd34d", oscuro: "#0a1620",
+    acento: "#ff8a5c", metal: ["#26323c", "#93a4b0"], suelo: "#a8a08a", astro: "sol", astroColor: "#ffc94a",
+    astroX: 82, astroY: 414 },                                                    // 26: gris azulado, con un sol lejano
+  { estilo: "espacio", cielo: ["#0a0a26", "#231a55"], nebulosa: "#5a4fe0", color: "#a9a2ff", oscuro: "#0e0c2c",
+    acento: "#ffd34d", metal: ["#24234a", "#8c8ac4"], suelo: "#8f8fb4", astro: "planeta", astroColor: "#4f9de0",
+    astroX: 270, astroY: 430 },                                                   // 27: añil, con un planeta azul
+  { estilo: "espacio", cielo: ["#04140f", "#0d3324"], nebulosa: "#3fb86a", color: "#b6ff6a", oscuro: "#071a12",
+    acento: "#ffffff", metal: ["#1c3226", "#84a890"], suelo: "#8aa07a", astro: "anillos", astroColor: "#9fd8c0",
+    astroX: 90, astroY: 392 },                                                    // 28: verde, con otro planeta de anillos
+  { estilo: "espacio", cielo: ["#120807", "#33160c"], nebulosa: "#e08a2f", color: "#ffb84d", oscuro: "#1a0d08",
+    acento: "#9ff2ff", metal: ["#36261c", "#b09478"], suelo: "#b08a5c", astro: "luna", astroColor: "#f0d8b0",
+    astroX: 270, astroY: 396 },                                                   // 29: ámbar, con una luna
+  { estilo: "espacio", cielo: ["#020308", "#150a2e"], nebulosa: "#8a3fe0", color: "#ff5d9e", oscuro: "#08060f",
+    acento: "#ffe14d", metal: ["#1e1a2e", "#8a84a8"], suelo: "#8a84a0", astro: "galaxia", astroColor: "#c9b0ff",
+    astroX: 180, astroY: 410 },                                                   // 30: negro, con la galaxia en el centro
+];
+const PRIMER_NIVEL_DEL_ESPACIO = 20;   // (0 = el primero): del nivel 21 en adelante
+const FUENTE_PANTALLA = '"Consolas", "Menlo", "Roboto Mono", "DejaVu Sans Mono", monospace';
+
+// El decorado que le toca a un nivel (0 = el primero)
+function decoradoDe(indice) {
+  if (indice >= PRIMER_NIVEL_DEL_ESPACIO) {
+    return ESPACIOS[(indice - PRIMER_NIVEL_DEL_ESPACIO) % ESPACIOS.length];
+  }
+  return DECORADOS[indice % DECORADOS.length];
+}
+
 let decorado = DECORADOS[0];  // el del nivel que se está jugando
 let colorTecho = "#7a4a21";   // en la pizarra, el tablón que baja es de la madera del marco
 
 function enPizarra() {
   return decorado.estilo === "pizarra";
+}
+
+function enEspacio() {
+  return decorado.estilo === "espacio";
 }
 
 // Números "al azar" que salen siempre iguales: así las manchas de la pared y
@@ -709,6 +769,256 @@ function pintarPizarra(g, d) {
   colorTecho = mezcla(oscuro, claro, 0.75);
 }
 
+/* ---------------------------------------------------------------------
+   EL ESPACIO (niveles 21 en adelante)
+   --------------------------------------------------------------------- */
+
+// Lo que se ve a lo lejos: un planeta, una luna, un cometa...
+function pintarAstro(g, d, azar) {
+  const x = d.astroX, y = d.astroY, c = d.astroColor;
+  const bola = (radio, color) => {
+    const luz = g.createRadialGradient(x - radio * 0.4, y - radio * 0.45, radio * 0.1, x, y, radio);
+    luz.addColorStop(0, mezcla(color, "#ffffff", 0.45));
+    luz.addColorStop(0.55, color);
+    luz.addColorStop(1, mezcla(color, "#000000", 0.7));
+    g.fillStyle = luz;
+    g.beginPath();
+    g.arc(x, y, radio, 0, CIRCULO);
+    g.fill();
+  };
+  g.save();
+  g.globalAlpha = 0.78;   // a lo lejos, para que no compita con las burbujas
+  if (d.astro === "anillos" || d.astro === "planeta") {
+    const radio = d.astro === "anillos" ? 27 : 33;
+    const anillo = (desde, hasta) => {
+      g.strokeStyle = mezcla(c, "#ffffff", 0.35, 0.85);
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(x, y, radio * 1.75, radio * 0.42, -0.35, desde, hasta);
+      g.stroke();
+      g.strokeStyle = mezcla(c, "#000000", 0.25, 0.7);
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.ellipse(x, y, radio * 1.48, radio * 0.33, -0.35, desde, hasta);
+      g.stroke();
+    };
+    if (d.astro === "anillos") anillo(Math.PI, CIRCULO);   // la mitad de atrás
+    bola(radio, c);
+    // Franjas de nubes
+    g.save();
+    g.beginPath();
+    g.arc(x, y, radio, 0, CIRCULO);
+    g.clip();
+    g.rotate(0);
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = i % 2 ? "rgba(255, 255, 255, 0.13)" : "rgba(0, 0, 0, 0.13)";
+      g.fillRect(x - radio, y - radio + 6 + i * radio * 0.38 + azar() * 4, 2 * radio, 3 + azar() * 4);
+    }
+    g.restore();
+    if (d.astro === "anillos") anillo(0, Math.PI);         // la mitad de delante
+  } else if (d.astro === "luna") {
+    bola(30, c);
+    for (let i = 0; i < 7; i++) {
+      const a = azar() * CIRCULO, lejos = azar() * 20, radio = 2 + azar() * 4.5;
+      g.fillStyle = "rgba(0, 0, 0, 0.2)";
+      g.beginPath();
+      g.arc(x + Math.cos(a) * lejos, y + Math.sin(a) * lejos, radio, 0, CIRCULO);
+      g.fill();
+      g.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.arc(x + Math.cos(a) * lejos, y + Math.sin(a) * lejos, radio, 0.6, 2.4);
+      g.stroke();
+    }
+  } else if (d.astro === "cometa") {
+    // La cola, hacia arriba a la derecha, y la cabeza brillante
+    const cola = g.createLinearGradient(x, y, x + 120, y - 70);
+    cola.addColorStop(0, conOpacidad(c, 0.75));
+    cola.addColorStop(1, conOpacidad(c, 0));
+    g.fillStyle = cola;
+    g.beginPath();
+    g.moveTo(x - 4, y - 8);
+    g.lineTo(x + 128, y - 82);
+    g.lineTo(x + 112, y - 52);
+    g.lineTo(x + 6, y + 7);
+    g.closePath();
+    g.fill();
+    const cabeza = g.createRadialGradient(x, y, 1, x, y, 16);
+    cabeza.addColorStop(0, "#ffffff");
+    cabeza.addColorStop(0.4, c);
+    cabeza.addColorStop(1, conOpacidad(c, 0));
+    g.fillStyle = cabeza;
+    g.beginPath();
+    g.arc(x, y, 16, 0, CIRCULO);
+    g.fill();
+  } else if (d.astro === "galaxia") {
+    // Dos brazos en espiral hechos de puntitos, y el centro encendido
+    g.translate(x, y);
+    g.rotate(-0.5);
+    g.scale(1, 0.55);
+    for (let brazo = 0; brazo < 2; brazo++) {
+      for (let i = 0; i < 150; i++) {
+        const t = i / 150;
+        const a = brazo * Math.PI + t * 5.2;
+        const lejos = 5 + t * 46 + (azar() - 0.5) * 9;
+        g.fillStyle = conOpacidad(i % 3 ? c : "#ffffff", 0.75 * (1 - t * 0.7));
+        g.beginPath();
+        g.arc(Math.cos(a) * lejos, Math.sin(a) * lejos, 0.6 + azar() * 1.3, 0, CIRCULO);
+        g.fill();
+      }
+    }
+    const centro = g.createRadialGradient(0, 0, 0, 0, 0, 14);
+    centro.addColorStop(0, "#ffffff");
+    centro.addColorStop(0.5, conOpacidad(c, 0.8));
+    centro.addColorStop(1, conOpacidad(c, 0));
+    g.fillStyle = centro;
+    g.beginPath();
+    g.arc(0, 0, 14, 0, CIRCULO);
+    g.fill();
+  } else {
+    // "sol": una estrella lejana con su resplandor y sus destellos
+    const resplandor = g.createRadialGradient(x, y, 2, x, y, 46);
+    resplandor.addColorStop(0, "#ffffff");
+    resplandor.addColorStop(0.18, c);
+    resplandor.addColorStop(0.45, conOpacidad(c, 0.28));
+    resplandor.addColorStop(1, conOpacidad(c, 0));
+    g.fillStyle = resplandor;
+    g.beginPath();
+    g.arc(x, y, 46, 0, CIRCULO);
+    g.fill();
+    g.strokeStyle = conOpacidad(c, 0.6);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x - 58, y);
+    g.lineTo(x + 58, y);
+    g.moveTo(x, y - 58);
+    g.lineTo(x, y + 58);
+    g.stroke();
+  }
+  g.restore();
+}
+
+// Las tres pantallas del marcador (nivel, título y techo), sobre la viga de metal
+// (cada una: dónde empieza y cuánto mide de ancho, sobre los 360 del juego)
+const PANTALLAS = [[10, 62], [80, 200], [288, 62]];
+
+function pintarEspacio(g, d) {
+  const azar = azarFijo(d.astroX * 7 + d.astroY);
+
+  // El cielo
+  const cielo = g.createLinearGradient(0, 0, 0, ALTO);
+  cielo.addColorStop(0, d.cielo[0]);
+  cielo.addColorStop(1, d.cielo[1]);
+  g.fillStyle = cielo;
+  g.fillRect(0, 0, ANCHO, ALTO);
+
+  // Nebulosas: nubes de gas de colores, muy suaves
+  for (let i = 0; i < 7; i++) {
+    const x = azar() * ANCHO, y = ARRIBA + azar() * (ALTO - ARRIBA - 80), radio = 70 + azar() * 90;
+    const nube = g.createRadialGradient(x, y, 0, x, y, radio);
+    const color = i % 3 === 2 ? d.color : d.nebulosa;
+    nube.addColorStop(0, conOpacidad(color, i % 3 === 2 ? 0.1 : 0.2));
+    nube.addColorStop(1, conOpacidad(color, 0));
+    g.fillStyle = nube;
+    g.fillRect(x - radio, y - radio, 2 * radio, 2 * radio);
+  }
+
+  // Estrellas: muchas pequeñas y unas pocas grandes con destello
+  for (let i = 0; i < 320; i++) {
+    const lado = 0.5 + azar() * 1.1;
+    g.fillStyle = "rgba(255, 255, 255, " + (0.25 + azar() * 0.65) + ")";
+    g.fillRect(azar() * ANCHO, azar() * ALTO, lado, lado);
+  }
+  for (let i = 0; i < 12; i++) {
+    const x = LADO + azar() * (ANCHO - 2 * LADO), y = ARRIBA + azar() * (ALTO - ARRIBA - 90);
+    const largo = 3 + azar() * 3;
+    g.strokeStyle = i % 4 === 0 ? conOpacidad(d.color, 0.9) : "rgba(255, 255, 255, 0.85)";
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(x - largo, y);
+    g.lineTo(x + largo, y);
+    g.moveTo(x, y - largo);
+    g.lineTo(x, y + largo);
+    g.stroke();
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.arc(x, y, 1.2, 0, CIRCULO);
+    g.fill();
+  }
+
+  pintarAstro(g, d, azar);
+
+  // El suelo: la superficie de una luna, con sus cráteres
+  const arriba = ALTO - 46;
+  const suelo = g.createLinearGradient(0, arriba, 0, ALTO);
+  suelo.addColorStop(0, mezcla(d.suelo, "#ffffff", 0.2));
+  suelo.addColorStop(1, mezcla(d.suelo, "#000000", 0.55));
+  g.fillStyle = suelo;
+  g.beginPath();
+  g.moveTo(0, arriba + 14);
+  g.quadraticCurveTo(ANCHO / 2, arriba - 12, ANCHO, arriba + 14);
+  g.lineTo(ANCHO, ALTO);
+  g.lineTo(0, ALTO);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = mezcla(d.suelo, "#ffffff", 0.55, 0.8);
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(0, arriba + 14);
+  g.quadraticCurveTo(ANCHO / 2, arriba - 12, ANCHO, arriba + 14);
+  g.stroke();
+  for (const [x, y, ancho] of [[52, ALTO - 24, 15], [140, ALTO - 16, 9], [226, ALTO - 20, 12], [300, ALTO - 27, 10], [80, ALTO - 9, 7]]) {
+    g.fillStyle = "rgba(0, 0, 0, 0.22)";
+    g.beginPath();
+    g.ellipse(x, y, ancho, ancho * 0.32, 0, 0, CIRCULO);
+    g.fill();
+    g.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(x, y + 0.8, ancho, ancho * 0.32, 0, 0.15, Math.PI - 0.15);
+    g.stroke();
+  }
+
+  // El marco: planchas de metal con remaches...
+  pintarMarco(g, { material: "metal", oscuro: d.metal[0], claro: d.metal[1] });
+  // ...con el filo encendido en vez de dorado
+  g.fillStyle = "#04070f";
+  g.fillRect(LADO - 3.5, ARRIBA, 3.5, ALTO - ARRIBA);
+  g.fillRect(ANCHO - LADO, ARRIBA, 3.5, ALTO - ARRIBA);
+  g.fillRect(0, ARRIBA - 2.5, ANCHO, 2.5);
+  g.fillStyle = conOpacidad(d.color, 0.9);
+  g.fillRect(LADO - 2.5, ARRIBA, 1.5, ALTO - ARRIBA);
+  g.fillRect(ANCHO - LADO + 1, ARRIBA, 1.5, ALTO - ARRIBA);
+
+  // Las pantallas del marcador
+  for (const [x, ancho] of PANTALLAS) {
+    g.fillStyle = "#04070f";
+    trazarPlaca(g, x, 7, ancho, ARRIBA - 17, 5);
+    g.fill();
+    g.strokeStyle = conOpacidad(d.color, 0.85);
+    g.lineWidth = 1.4;
+    g.stroke();
+    // Rayitas de pantalla antigua
+    g.fillStyle = conOpacidad(d.color, 0.06);
+    for (let y = 10; y < ARRIBA - 12; y += 3) g.fillRect(x + 2, y, ancho - 4, 1);
+  }
+
+  colorTecho = mezcla(d.metal[0], d.metal[1], 0.4);
+}
+
+// Estrellas que parpadean (encima del fondo, que no se mueve)
+function dibujarParpadeo() {
+  for (const pompa of POMPAS) {
+    const x = LADO + 6 + pompa.x % (ANCHO - 2 * LADO - 12);
+    const y = ARRIBA + 10 + (pompa.fase * 37) % (Y_LIMITE - ARRIBA - 20);
+    const brillo = 0.5 + 0.5 * Math.sin(reloj * (1.2 + pompa.radio * 0.35) + pompa.fase);
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.75 * brillo) + ")";
+    ctx.beginPath();
+    ctx.arc(x, y, 0.6 + pompa.radio * 0.22 * brillo, 0, CIRCULO);
+    ctx.fill();
+  }
+}
+
 // Pinta el fondo del nivel que se está jugando (y prepara lo que cambia con
 // el decorado: las ruedas del mecanismo y el color de relleno de la pantalla)
 function crearFondo() {
@@ -720,8 +1030,9 @@ function crearFondo() {
   g.lineJoin = "round";
 
   nivelDelFondo = nivelActual;
-  decorado = DECORADOS[nivelActual % DECORADOS.length];
-  if (enPizarra()) pintarPizarra(g, decorado);
+  decorado = decoradoDe(nivelActual);
+  if (enEspacio()) pintarEspacio(g, decorado);
+  else if (enPizarra()) pintarPizarra(g, decorado);
   else pintarTerraza(g, decorado);
   crearChapas();
 
@@ -966,6 +1277,34 @@ function dibujarTecho() {
   const ancho = ANCHO - 2 * LADO;   // solo por dentro del marco
   if (abajo <= ARRIBA) return;      // aún no ha bajado: se ve el del fondo
 
+  if (enEspacio()) {
+    // Una compuerta de metal, con la franja de aviso amarilla y negra abajo
+    ctx.fillStyle = colorTecho;
+    ctx.fillRect(LADO, ARRIBA, ancho, abajo - ARRIBA);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    for (let y = ARRIBA + ALTO_FILA; y < abajo - 8; y += ALTO_FILA) ctx.fillRect(LADO, y - 2, ancho, 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
+    for (let x = LADO + 40; x < ANCHO - LADO; x += 82) ctx.fillRect(x, ARRIBA, 2, abajo - ARRIBA - 7);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(LADO, abajo - 7, ancho, 7);
+    ctx.clip();
+    ctx.fillStyle = "#ffd34d";
+    ctx.fillRect(LADO, abajo - 7, ancho, 7);
+    ctx.fillStyle = "#14161c";
+    for (let x = LADO - 10; x < ANCHO - LADO; x += 16) {
+      ctx.beginPath();
+      ctx.moveTo(x, abajo);
+      ctx.lineTo(x + 8, abajo);
+      ctx.lineTo(x + 15, abajo - 7);
+      ctx.lineTo(x + 7, abajo - 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
   if (!enPizarra()) {
     ctx.save();
     ctx.beginPath();
@@ -995,7 +1334,8 @@ function dibujarTecho() {
 
 // Línea límite: si una burbuja la cruza, se pierde
 function dibujarLimite() {
-  ctx.strokeStyle = enPizarra() ? "rgba(255, 159, 192, 0.9)" : "rgba(205, 70, 45, 0.85)";
+  ctx.strokeStyle = enEspacio() ? "rgba(255, 93, 122, 0.95)"
+    : enPizarra() ? "rgba(255, 159, 192, 0.9)" : "rgba(205, 70, 45, 0.85)";
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   ctx.beginPath();
@@ -1008,6 +1348,20 @@ function dibujarLimite() {
 function dibujarMarcador() {
   const nivel = (nivelActual + 1) + "/" + NIVELES.length;
   const faltan = disparosQueFaltan();
+
+  if (enEspacio()) {
+    // En las pantallas de la nave
+    const centroDe = ([x, ancho]) => x + ancho / 2;
+    const [izquierda, medio, derecha] = PANTALLAS.map(centroDe);
+    textoLiso(TEXTOS.titulo.toUpperCase(), medio, 27.5, 17, "#ffffff", "center", 184, FUENTE_PANTALLA, "700");
+    textoLiso(TEXTOS.marcadorNivel, izquierda, 17, 7.5, decorado.color, "center", 54, FUENTE_PANTALLA, "700");
+    textoLiso(nivel, izquierda, 33, 14, decorado.acento, "center", 54, FUENTE_PANTALLA, "700");
+    if (faltan !== null) {
+      textoLiso(TEXTOS.marcadorTecho, derecha, 17, 7.5, decorado.color, "center", 54, FUENTE_PANTALLA, "700");
+      textoLiso(String(faltan), derecha, 33, 14, faltan <= 2 ? "#ff5d7a" : decorado.acento, "center", 54, FUENTE_PANTALLA, "700");
+    }
+    return;
+  }
 
   if (enPizarra()) {
     // Escrito a tiza, en lo alto de la pizarra
@@ -1047,7 +1401,7 @@ function dibujarGuia() {
   const vy = -Math.cos(angulo);
   const paso = 6;
   // Puntos claros sobre la pizarra y oscuros sobre la pared blanca
-  ctx.fillStyle = enPizarra() ? "rgba(255, 255, 255, 0.88)" : conOpacidad(decorado.oscuro, 0.8);
+  ctx.fillStyle = enPizarra() || enEspacio() ? "rgba(255, 255, 255, 0.88)" : conOpacidad(decorado.oscuro, 0.8);
   for (let n = 1; n * paso <= LARGO_GUIA; n++) {
     x += vx * paso;
     y += vy * paso;
@@ -1095,12 +1449,14 @@ function dibujarBase() {
   }
 
   // La maceta: el cuerpo, más estrecho por abajo, y el borde de arriba
+  // (en el espacio es igual de forma, pero de metal: la torreta de la nave)
+  const espacio = enEspacio();
   const barro = ctx.createLinearGradient(x - 40, 0, x + 40, 0);
-  barro.addColorStop(0, "#a94f27");
-  barro.addColorStop(0.45, "#e48f5d");
-  barro.addColorStop(1, "#a94f27");
+  barro.addColorStop(0, espacio ? decorado.metal[0] : "#a94f27");
+  barro.addColorStop(0.45, espacio ? decorado.metal[1] : "#e48f5d");
+  barro.addColorStop(1, espacio ? decorado.metal[0] : "#a94f27");
   ctx.fillStyle = barro;
-  ctx.strokeStyle = "#6a2c12";
+  ctx.strokeStyle = espacio ? "#04070f" : "#6a2c12";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(x - 33, boca + 10);
@@ -1113,6 +1469,16 @@ function dibujarBase() {
   trazarPlaca(ctx, x - 39, boca, 78, 12, 4);
   ctx.fill();
   ctx.stroke();
+  if (espacio) {
+    // Tres lucecitas que se van turnando
+    for (let i = 0; i < 3; i++) {
+      const encendida = Math.floor(reloj * 2.5) % 3 === i;
+      ctx.fillStyle = encendida ? decorado.color : conOpacidad(decorado.color, 0.25);
+      ctx.beginPath();
+      ctx.arc(x - 14 + i * 14, boca + 6, 2.2, 0, CIRCULO);
+      ctx.fill();
+    }
+  }
 }
 
 /* --- El mecanismo de disparo: dos chapas de botellín que engranan ---
@@ -1167,6 +1533,12 @@ function crearChapas() {
     madera.addColorStop(0.5, "#f5d680");
     madera.addColorStop(1, "#cf9c40");
     g.fillStyle = madera;
+  } else if (enEspacio()) {
+    const acero = g.createRadialGradient(0, 0, RADIO, 0, 0, RUEDA.radio + 3);
+    acero.addColorStop(0, decorado.metal[0]);
+    acero.addColorStop(0.55, mezcla(decorado.metal[1], "#ffffff", 0.35));
+    acero.addColorStop(1, decorado.metal[1]);
+    g.fillStyle = acero;
   } else {
     g.fillStyle = "#fbf7ee";
   }
@@ -1270,7 +1642,7 @@ function dibujarMecanismo() {
   ctx.fill();
   ctx.lineWidth = enPizarra() ? 1.8 : 2.2;
   ctx.lineJoin = "round";
-  ctx.strokeStyle = enPizarra() ? "rgba(255, 255, 255, 0.95)" : decorado.oscuro;
+  ctx.strokeStyle = enPizarra() ? "rgba(255, 255, 255, 0.95)" : enEspacio() ? "#04070f" : decorado.oscuro;
   ctx.stroke();
   ctx.restore();
 
@@ -1295,6 +1667,15 @@ function dibujarBotonSonido() {
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.arc(x, y, 14, 0.3, CIRCULO + 0.6);
+    ctx.stroke();
+  } else if (enEspacio()) {
+    // Un botón de la nave: oscuro, con el filo encendido
+    ctx.fillStyle = "#04070f";
+    ctx.strokeStyle = decorado.color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, 14, 0, CIRCULO);
+    ctx.fill();
     ctx.stroke();
   } else {
     // Un botón de cerámica blanca
@@ -1701,13 +2082,14 @@ function dibujar() {
   ctx.setTransform(lienzo.width / ANCHO, 0, 0, lienzo.height / ALTO, 0, 0);
 
   if (enPizarra()) dibujarPompas();   // en la pizarra hacen de polvillo de tiza
+  if (enEspacio()) dibujarParpadeo();
   dibujarTecho();
   dibujarLimite();
 
   // Las burbujas del tablero (con el temblor de aviso y el deslizamiento del techo)
   const tiembla = temblor();
   const desliza = (techoVisual - techo) * ALTO_FILA;
-  if (!enPizarra()) {
+  if (!enPizarra() && !enEspacio()) {
     // En la terraza dan sombra sobre la pared (todas de una vez, para que
     // donde se juntan no salga más oscura)
     ctx.fillStyle = "rgba(90, 60, 30, 0.22)";
@@ -1746,7 +2128,9 @@ function dibujar() {
   if (actual) dibujarBurbuja(CANON_X, CANON_Y, actual);
   if (siguiente) {
     const x = LADO + 36;
-    if (enPizarra()) {
+    if (enEspacio()) {
+      textoLiso(TEXTOS.siguiente, x, CANON_Y - 14, 8.5, decorado.color, "center", 62, FUENTE_PANTALLA, "700");
+    } else if (enPizarra()) {
       textoLiso(comoFrase(TEXTOS.siguiente), x + 1, CANON_Y - 15, 11, "rgba(255, 255, 255, 0.92)", "center", 66, FUENTE_TIZA, "700");
     } else {
       textoArcade(TEXTOS.siguiente, x, CANON_Y - 14, 9, decorado.oscuro, "center", "#ffffff");

@@ -34,7 +34,8 @@
    - Con piedras, mejor pocos colores (5 o 6): con 7 y colores
      salteados sale casi imposible.
 
-   Los niveles 11 a 20 son un extra: el regalo sale al superar el 10.
+   Los niveles 11 a 30 son un extra: el regalo sale al superar el 10.
+   Del 21 en adelante el decorado es el espacio (se pinta en dibujo.js).
 
    Para probar un nivel suelto sin pasar los anteriores, abre el juego
    añadiendo ?nivel=7 al final de la dirección (cambia el 7 por el
@@ -342,6 +343,147 @@ const NIVELES = [
       ". . Z V V Z X . .",
       " . . R R Z X . .",
       ". . . M X X . . .",
+    ],
+  },
+
+  // ==== NIVELES DEL ESPACIO (21-30) ====
+  // Otro extra, con decorado propio (el espacio) y siluetas de allí arriba.
+
+  // ---- Nivel 21: el cohete (morro de piedra: nada cae de golpe) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      ". . . X X X . . .",
+      " . . R R Z Z . .",
+      ". . V A A M V . .",
+      " . . M Z Z R . .",
+      ". . V R R A A . .",
+      " . X M M V V X .",
+      ". X . A Z A . X .",
+      " . . . A A . . .",
+    ],
+  },
+
+  // ---- Nivel 22: el satélite (dos paneles de piedra tapan lo de arriba) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      "R R Z Z V V A A M",
+      " . . . M R R . .",
+      ". . . A Z Z . . .",
+      " X X X V V X X X",
+      ". . . R M M . . .",
+      " . . . A A . . .",
+    ],
+  },
+
+  // ---- Nivel 23: el cinturón de asteroides (una hilera de piedras con huecos) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      "R R Z Z V V A A M",
+      " M M R R A A Z Z",
+      "X . X . X . X . X",
+      " V V . A A . R R",
+      ". M . . Z . . V .",
+    ],
+  },
+
+  // ---- Nivel 24: el cometa (la cabeza de piedra cuelga de la cola) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R Z Z V V A A M",
+      " M N N A R R Z .",
+      ". . . . . V N Z .",
+      " . . . . . M M R",
+      ". . . . . . A R N",
+      " . . . . . X X X",
+      ". . . . . . X X X",
+      " . . . . . Z X X",
+    ],
+  },
+
+  // ---- Nivel 25: la luna creciente (lomo de piedra que baja con el techo) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      ". . X R R Z Z . .",
+      " . X V V A A . .",
+      ". X M M R . . . .",
+      " X Z Z A . . . .",
+      ". X V V M . . . .",
+      " . X A A R R . .",
+      ". . X M M Z Z . .",
+    ],
+  },
+
+  // ---- Nivel 26: la estación (eje de piedra; los brazos tapan lo de arriba) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R Z X X X A M M",
+      " . . . X X . . .",
+      ". . . . X . . . .",
+      " R R Z X X A V V",
+      ". Z Z . X . M M .",
+      " . . . X X . . .",
+      ". . . A X V . . .",
+    ],
+  },
+
+  // ---- Nivel 27: el planeta con anillo (el anillo de piedra tapa media bola) ----
+  {
+    disparosParaBajar: 6,
+    filas: [
+      "R R Z Z V V A A M",
+      " . . M N R R . .",
+      ". . A A Z N V . .",
+      " X X V R R M X X",
+      ". . M N A A Z . .",
+      " . . Z V V N . .",
+    ],
+  },
+
+  // ---- Nivel 28: el ovni (el platillo tapa la cúpula: hay que rebotar) ----
+  {
+    disparosParaBajar: 5,
+    filas: [
+      "R R Z Z V V A A M",
+      " . . M R R A . .",
+      ". . Z Z V V M . .",
+      " . X X X X X X .",
+      ". . . A R A . . .",
+      " . . V R Z . . .",
+      ". . M V . Z M . .",
+    ],
+  },
+
+  // ---- Nivel 29: el agujero negro (núcleo de piedra dentro de un anillo) ----
+  {
+    disparosParaBajar: 6,
+    filas: [
+      "R R Z N V V A N M",
+      " . . R Z V A . .",
+      ". . V X X X A . .",
+      " . N X X X X M .",
+      ". . M X X X Z . .",
+      " . . N M Z N . .",
+    ],
+  },
+
+  // ---- Nivel 30: la galaxia (núcleo de piedra entre dos brazos) ----
+  {
+    disparosParaBajar: 4,
+    filas: [
+      "R R Z Z V V A A M",
+      " N N M M R R Z Z",
+      "A A . . V . . N N",
+      " Z . . X X . . M",
+      "Z . . X X X . . M",
+      " V . . X X . . A",
+      "V R R . N . Z Z A",
+      " . A A N N M M .",
     ],
   },
 ];

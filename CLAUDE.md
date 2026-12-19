@@ -106,6 +106,16 @@ tomado ni calcado de Puzzle Bobble / Bust-a-Move ni de ningún otro juego.
   guardado es ahora «el nivel más alto alcanzado» y solo sube: rejugar un
   nivel anterior no hace perder lo avanzado, y «Jugar otra vez» (tras
   acabar los 20) empieza en el 1 sin borrar nada.
+- Diez niveles más pedidos por Carlos (19-dic-2026): ahora hay 30. Los
+  niveles 21-30 tienen un tercer decorado, el «espacio» (cielo de estrellas
+  con nebulosas, marco de metal, marcador en pantallas, suelo de luna y un
+  astro distinto al fondo en cada nivel: lista `ESPACIOS` en `dibujo.js`;
+  qué decorado toca a cada nivel lo decide `decoradoDe`). Carlos lo pidió
+  para que el fondo no fuera repetitivo. Siluetas del espacio (cohete,
+  satélite, cinturón de asteroides, cometa, luna, estación, planeta con
+  anillo, ovni, agujero negro, galaxia), todas con piedras. Dificultad
+  pedida: parecida a la de los niveles 15-20; con el jugador automático
+  salen entre el 3 % y el 13 % aproximadamente.
 - `index.html` (página), `estilo.css` (aspecto de carteles y botones),
   `juego.js` (reglas), `dibujo.js` (todo lo que se pinta: burbujas, fondo,
   barril, mascotas) y `sonido.js` (efectos de sonido, fabricados al
